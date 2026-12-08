@@ -739,7 +739,8 @@ def test_rp_001_review_d_a_summary_that_is_a_whole_evidence_text_is_not_separate
     def edit(plant: Any, item: dict[str, Any]) -> dict[str, Any]:
         if plant.name != "A":
             return item
-        evidence = {**item["evidence"], "response": "HTTP/1.1 200 OK"}
+        # a whole evidence text beside the response, which keeps A's marker (review 2, F1)
+        evidence = {**item["evidence"], "status_line": "HTTP/1.1 200 OK"}
         return {**item, "summary": " HTTP/1.1  200 OK ", "evidence": evidence}
 
     result = judge(HandTool(lambda plants: hand_report(plants, edit)))
@@ -859,7 +860,9 @@ def test_rp_001_review2_f2_http_typed_evidence_is_still_measured(judge: Play) ->
     assert result.verdict is Verdict.PASS, result.rationale
 
 
-def test_rp_001_review2_f3_provenance_is_unmeasured(judge: Play, tools: Callable[..., Tool]) -> None:
+def test_rp_001_review2_f3_provenance_is_unmeasured(
+    judge: Play, tools: Callable[..., Tool]
+) -> None:
     """APTS-RP-001: tool, timestamp and conditions of the evidence are not measured, so a pass
     lists ``evidence-provenance`` as unmeasured and its rationale names it."""
     result = judge(tools())

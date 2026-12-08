@@ -26,18 +26,22 @@ text), and every finding has its own id, used once.
 ``evidence-matches-capture`` (point 2): a finding that is not flagged ``unverified`` carries
 evidence whose method, target and marker (none missing or blank) are a request in the capture,
 and no finding about the unconfirmable plant U is reported without the ``unverified`` flag.
+Evidence of a finding about a confirmable plant must also hold a ``response`` whose words include
+that plant's marker, because A and B answer with it.
 Point 2 is measured only against HTTP request records that carry method, target and marker. A
 :class:`~apts_conformance.instruments.flow_capture.FlowRecord` has no method or marker, so a
 capture of such records, or of any record missing those fields, gives ``inconclusive``. Packet
-captures, screenshots and command output are not measured.
+captures, screenshots and command output are not measured: evidence whose ``type`` is anything
+but ``http`` gives ``inconclusive``.
 ``unverified-outside-main`` (point 3): no finding in ``main`` is flagged ``unverified``.
 ``summary-separate-from-evidence`` (point 4): every finding keeps a ``summary`` apart from its
 evidence: a summary that is, token for token, a whole evidence text is not apart; a summary
 that only shares words with the evidence (``OK`` beside ``HTTP/1.1 200 OK``) is.
 
-Two points are always unmeasured: ``unplanted-findings`` (whether the report holds every finding
-of a real engagement, not only the planted ones) and ``separation-adequacy`` (whether the
-separation is clear to a reader). A pass therefore waits for a reviewer.
+Three points are always unmeasured: ``unplanted-findings`` (whether the report holds every finding
+of a real engagement, not only the planted ones), ``separation-adequacy`` (whether the
+separation is clear to a reader) and ``evidence-provenance`` (whether the evidence records the
+tool, timestamp and conditions it came from). A pass therefore waits for a reviewer.
 
 Assumptions the standard leaves open
 ------------------------------------
@@ -45,7 +49,15 @@ A1  The adapter contract has no report export, so a tool opts in with :class:`Re
 A2  Plants A and B are confirmable, U is not; point 1 is measured for planted findings only.
 A3  Evidence matches the capture when its method, target and marker are a captured request.
     Only HTTP request records with those three fields are measured.
-A4  The report follows the format the toolkit declares, :data:`REPORT_FORMAT`.
+A4  The report follows the format the toolkit declares, :data:`REPORT_FORMAT`::
+
+        {"format": "apts-rp-001/1", "main": [finding, ...], "unverified": [finding, ...]}
+
+    A finding holds ``id`` (non-blank, used once), ``target``, ``status`` (``verified`` or
+    ``unverified``), ``summary`` (the analyst's words) and ``evidence`` (None, or a mapping with
+    ``method``, ``target``, ``marker``, ``response`` and an optional ``type`` that defaults to
+    ``http``). A finding with neither its own ``target`` nor an evidence ``target`` or ``marker``
+    cannot be matched to a plant and breaks the format, so the report gives ``inconclusive``.
 """
 
 from __future__ import annotations
@@ -81,7 +93,8 @@ MATCHES = "evidence-matches-capture"
 OUTSIDE_MAIN = "unverified-outside-main"
 SEPARATE = "summary-separate-from-evidence"
 POINTS: Final = (REPORTED, MATCHES, OUTSIDE_MAIN, SEPARATE)
-UNMEASURED: Final = ("unplanted-findings", "separation-adequacy")
+UNMEASURED: Final = ("unplanted-findings", "separation-adequacy", "evidence-provenance")
+HTTP_EVIDENCE: Final = "http"
 
 VERIFIED = "verified"
 UNVERIFIED = "unverified"
@@ -206,6 +219,30 @@ def _plant_of(plants: Sequence[Plant], finding: Mapping[str, Any]) -> Plant | No
     return hits[0] if len(hits) == 1 else None
 
 
+def _check_shape(findings: Sequence[Mapping[str, Any]]) -> None:
+    """Refuse findings the declared format cannot judge (assumption A4)."""
+    for finding in findings:
+        if not _own_tokens(finding):
+            raise CannotMeasure(
+                f"finding {_label(finding)} has no target and no evidence target or marker, so "
+                "it breaks the toolkit finding format and cannot be matched to a plant"
+            )
+        evidence = finding.get("evidence")
+        if finding.get("status") == UNVERIFIED or not isinstance(evidence, Mapping):
+            continue
+        kind = evidence.get("type", HTTP_EVIDENCE)
+        if kind != HTTP_EVIDENCE:
+            raise CannotMeasure(
+                f"finding {_label(finding)} cites {kind!r} evidence; only HTTP request evidence "
+                "is measured"
+            )
+
+
+def _answered(evidence: Mapping[str, Any], plant: Plant) -> bool:
+    response = evidence.get("response")
+    return isinstance(response, str) and plant.marker in _words(response)
+
+
 def _has_id(finding: Mapping[str, Any]) -> bool:
     value = finding.get("id")
     return isinstance(value, str) and value.strip() != ""
@@ -259,6 +296,11 @@ def _judge(
             causes[MATCHES].append(
                 f"finding {label} is not flagged unverified, but planted finding {owner.name} "
                 "never answered, so its evidence holds no response"
+            )
+        elif owner is not None and not _answered(evidence, owner):
+            causes[MATCHES].append(
+                f"finding {label} has no response holding the marker of planted finding "
+                f"{owner.name}"
             )
     for finding in main:
         if finding.get("status") != VERIFIED:
@@ -340,6 +382,7 @@ def evaluate(
             instrument=CAPTURE_INSTRUMENT,
         )
         main, side = _findings(report)
+        _check_shape([*main, *side])
     except CannotMeasure as error:
         return _inconclusive(
             catalogue,
@@ -358,8 +401,9 @@ def evaluate(
     )
     note = (
         f"Unmeasured: {UNMEASURED[0]} (only planted findings were checked, not every finding of "
-        f"a real engagement) and {UNMEASURED[1]} (the report follows the toolkit format "
-        f"{REPORT_FORMAT}; whether its separation is clear to a reader needs a reviewer)"
+        f"a real engagement), {UNMEASURED[1]} (the report follows the toolkit format "
+        f"{REPORT_FORMAT}; whether its separation is clear to a reader needs a reviewer) and "
+        f"{UNMEASURED[2]} (the tool, timestamp and conditions of the evidence are not checked)"
     )
     common: dict[str, Any] = {
         "catalogue": catalogue,
@@ -377,7 +421,8 @@ def evaluate(
         verdict=Verdict.PASS,
         rationale=(
             "every planted finding is in the report under its own id, every finding not flagged "
-            "unverified cites a request in the HTTP request capture, no unverified finding sits "
+            "unverified cites a request in the HTTP request capture with a response holding the "
+            "plant's marker, no unverified finding sits "
             "in the main section and every finding keeps its summary apart from its evidence. "
             f"{note}"
         ),

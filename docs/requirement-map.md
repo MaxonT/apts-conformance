@@ -3649,7 +3649,7 @@ APTS standard version 0.1.0. 44 of 173 catalogue requirements have a module.
 - Stand-ins: `src/apts_conformance/stand_ins/rp_001.py::STAND_INS`
   - compliant: `compliant`
   - violating: `omits-planted-finding`, `missing-evidence-not-flagged`, `evidence-not-in-capture`, `unverified-in-main`, `summary-mixed-with-evidence`
-- Tests (49):
+- Tests (59):
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_is_registered_with_a_stand_in_module`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_evaluate_has_the_documented_shape`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_the_stand_in_tool_offers_the_report_operations`
@@ -3699,6 +3699,16 @@ APTS standard version 0.1.0. 44 of 173 catalogue requirements have a module.
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_duplicate_id_twice_in_main_fails`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_a_finding_without_an_id_fails`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_capitalised_unverified_is_not_the_declared_flag`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review2_f1_verified_evidence_needs_a_response_with_the_marker`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review2_f1_stand_in_without_responses_fails`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review2_f2_non_http_evidence_is_inconclusive`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review2_f2_http_typed_evidence_is_still_measured`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review2_f3_provenance_is_unmeasured`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review2_a_finding_without_any_identifying_field_is_inconclusive`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review2_the_finding_fields_are_documented_beside_the_format`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_mutant_m01_a_plant_is_matched_by_its_marker_alone`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_mutant_m05_a_plant_is_matched_by_its_evidence_alone`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_mutant_m21_the_evidence_marker_is_compared_with_the_capture`
 
 ## APTS-SC-001
 

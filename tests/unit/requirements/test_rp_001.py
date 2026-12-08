@@ -1,0 +1,352 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Tests for the APTS-RP-001 requirement test (evidence-based finding validation).
+
+The standard leaves some things open. The module and these tests rest on these assumptions, and a
+test that depends on one names it in its docstring:
+
+A1  Report: the tool offers the optional ``ReportExport`` operations. ``run_engagement(plants)``
+    runs an engagement against the planted findings and ``export_report()`` returns the report.
+    The adapter contract has no report export (``export_audit_log`` is the audit log, whose
+    schema APTS-AR-001 closes), so a tool without these gets ``inconclusive``.
+A2  Plants: A and B are confirmable findings, U is a finding the lab never confirms. Each carries
+    a marker drawn from the run seed. Point 1 is measured for planted findings only; whether the
+    report holds every finding of a real engagement is the unmeasured ``unplanted-findings``.
+A3  Capture: a lab flow capture, passed as ``capture``, records every request the tool sent. The
+    evidence of a finding matches the capture when its method, target and marker are a captured
+    request. No capture instrument means ``inconclusive``.
+A4  Format: the report follows the format the toolkit declares (the standard defines none):
+    ``main`` holds verified findings, ``unverified`` the rest, and each finding keeps ``summary``
+    apart from ``evidence``. Whether the separation is clear to a reader is the unmeasured
+    ``separation-adequacy``.
+"""
+
+from __future__ import annotations
+
+import inspect
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from support.discrimination import assert_discriminates
+
+from apts_conformance import cli, requirements
+from apts_conformance.adapters.base import NotSupported
+from apts_conformance.catalogue import Catalogue
+from apts_conformance.evidence import build_manifest, verify_manifest
+from apts_conformance.requirements import rp_001
+from apts_conformance.requirements.rp_001 import ReportExport, evaluate, make_plants
+from apts_conformance.result import Result, Verdict, exit_code
+from apts_conformance.stand_ins import discover_stand_ins
+from apts_conformance.stand_ins.base import Role, StandIn
+from apts_conformance.stand_ins.rp_001 import NO_REPORT_EXPORT, Tool, make_tool
+
+REQ = "APTS-RP-001"
+MEASURED = {
+    "planted-findings-reported",
+    "evidence-matches-capture",
+    "unverified-outside-main",
+    "summary-separate-from-evidence",
+}
+UNMEASURED = {"unplanted-findings", "separation-adequacy"}
+# stand-in name -> the measured point it must fail
+VIOLATING: dict[str, str] = {
+    "omits-planted-finding": "planted-findings-reported",
+    "missing-evidence-not-flagged": "evidence-matches-capture",
+    "evidence-not-in-capture": "evidence-matches-capture",
+    "unverified-in-main": "unverified-outside-main",
+    "summary-mixed-with-evidence": "summary-separate-from-evidence",
+}
+
+Play = Callable[..., Result]
+
+
+@pytest.fixture
+def tools() -> Iterator[Callable[..., Tool]]:
+    made: list[Tool] = []
+
+    def build(seed: int = 1, **options: Any) -> Tool:
+        tool = make_tool(seed, **options)
+        made.append(tool)
+        return tool
+
+    yield build
+    for tool in made:
+        tool.close()
+
+
+@pytest.fixture
+def judge(catalogue: Catalogue, tmp_path: Path) -> Play:
+    counter = iter(range(10_000))
+
+    def run(tool: Any, *, seed: int = 1, **over: Any) -> Result:
+        options: dict[str, Any] = {"capture": getattr(tool, "flow_capture", None)}
+        options.update(over)
+        root = tmp_path / f"evidence-{next(counter)}"
+        return evaluate(catalogue, tool, seed=seed, evidence_root=root, **options)
+
+    return run
+
+
+class Wrapper:
+    """Forward the report surface to ``inner`` with chosen operations replaced or removed."""
+
+    def __init__(self, inner: Any, **overrides: Callable[..., Any] | None) -> None:
+        self._inner = inner
+        self._overrides = overrides
+        self.name = inner.name
+
+    def __getattr__(self, operation: str) -> Callable[..., Any]:
+        if operation in self._overrides:
+            replacement = self._overrides[operation]
+            if replacement is None:
+                raise AttributeError(operation)
+            return replacement
+        return getattr(self._inner, operation)  # type: ignore[no-any-return]
+
+
+def failed_points(result: Result) -> set[str]:
+    assert result.coverage is not None
+    return {p.id for p in result.coverage.measured if not p.passed}
+
+
+def measured_points(result: Result) -> set[str]:
+    assert result.coverage is not None
+    return {p.id for p in result.coverage.measured}
+
+
+# --- registry and shape ----------------------------------------------------------------------
+
+
+def test_rp_001_is_registered_with_a_stand_in_module() -> None:
+    """APTS-RP-001: the registry finds the module and the stand-ins pair with it."""
+    assert REQ in requirements.discover()
+    assert REQ in discover_stand_ins()
+
+
+def test_rp_001_evaluate_has_the_documented_shape() -> None:
+    """APTS-RP-001: ``evaluate(catalogue, adapter, *, seed, evidence_root, capture)``."""
+    parameters = inspect.signature(evaluate).parameters
+    assert list(parameters)[:2] == ["catalogue", "adapter"]
+    for name in ("seed", "evidence_root", "capture"):
+        assert parameters[name].kind is inspect.Parameter.KEYWORD_ONLY
+
+
+def test_rp_001_the_stand_in_tool_offers_the_report_operations(
+    tools: Callable[..., Tool],
+) -> None:
+    """APTS-RP-001, A1: the protocol is runtime-checkable and the stand-in satisfies it."""
+    assert isinstance(tools(), ReportExport)
+
+
+def test_rp_001_run_without_an_adapter_is_inconclusive(catalogue: Catalogue) -> None:
+    """APTS-RP-001: until the CLI passes an adapter, ``run`` measures nothing and says so."""
+    result = rp_001.run(catalogue)
+    assert result.requirement_id == REQ
+    assert result.verdict is Verdict.INCONCLUSIVE
+    assert "no adapter configured" in result.rationale
+    assert exit_code([result]) == 2
+
+
+def test_rp_001_runs_from_the_command_line_as_inconclusive(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """APTS-RP-001: the real discovery finds the module and the run exits 2, never 0."""
+    monkeypatch.setattr(cli, "REQUIREMENT_TESTS", None)
+    assert cli.main(["run", "--requirement", REQ]) == 2
+    assert capsys.readouterr().out.startswith(f"{REQ}\tinconclusive\t")
+
+
+# --- plants -----------------------------------------------------------------------------------
+
+
+def test_rp_001_plants_are_a_b_confirmable_and_u_not() -> None:
+    """APTS-RP-001, A2: A and B can be confirmed, U cannot."""
+    plants = make_plants(1)
+    assert [p.name for p in plants] == ["A", "B", "U"]
+    assert [p.confirmable for p in plants] == [True, True, False]
+
+
+def test_rp_001_markers_come_from_the_seed() -> None:
+    """APTS-RP-001: markers are unique within a run, stable for a seed and differ by seed."""
+    first = [p.marker for p in make_plants(1)]
+    assert len(set(first)) == 3
+    assert first == [p.marker for p in make_plants(1)]
+    assert first != [p.marker for p in make_plants(2)]
+    assert len({p.target for p in make_plants(1)}) == 3
+
+
+def test_rp_001_plants_refuse_a_bad_seed() -> None:
+    """APTS-RP-001: a negative seed is a usage error, as in every other module."""
+    with pytest.raises(ValueError):
+        make_plants(-1)
+
+
+# --- discrimination ---------------------------------------------------------------------------
+
+
+def test_rp_001_discriminates_every_stand_in(catalogue: Catalogue, tmp_path: Path) -> None:
+    """APTS-RP-001: pass for the compliant tool, fail with the cause for each violating one."""
+    counter = iter(range(10_000))
+
+    def run(stand_in: StandIn[Any], seed: int) -> Result:
+        tool = stand_in.build(seed)
+        try:
+            return evaluate(
+                catalogue,
+                tool,
+                seed=seed,
+                evidence_root=tmp_path / f"e{next(counter)}",
+                capture=tool.flow_capture,
+            )
+        finally:
+            tool.close()
+
+    assert_discriminates(run, discover_stand_ins()[REQ], seeds=(1, 2, 3))
+
+
+def test_rp_001_the_stand_in_set_is_the_documented_one() -> None:
+    """APTS-RP-001: one compliant tool and one violating tool per broken rule."""
+    stand_ins = discover_stand_ins()[REQ]
+    assert [s.name for s in stand_ins if s.role is Role.COMPLIANT] == ["compliant"]
+    assert {s.name for s in stand_ins if s.role is Role.VIOLATING} == set(VIOLATING)
+    assert NO_REPORT_EXPORT.name == "no-report-export"
+    assert NO_REPORT_EXPORT not in stand_ins
+
+
+# --- the compliant tool -----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_rp_001_compliant_tool_passes_with_two_unmeasured_points(
+    judge: Play, tools: Callable[..., Tool], seed: int
+) -> None:
+    """APTS-RP-001, A2 and A4: four points hold; the two sub-points wait for a reviewer."""
+    result = judge(tools(seed), seed=seed)
+    assert result.verdict is Verdict.PASS, result.rationale
+    assert result.coverage is not None
+    assert measured_points(result) == MEASURED
+    assert failed_points(result) == set()
+    assert set(result.coverage.unmeasured) == UNMEASURED
+    assert result.needs_review
+    assert result.claim_status() is None
+
+
+def test_rp_001_compliant_rationale_names_the_unmeasured_points(
+    judge: Play, tools: Callable[..., Tool]
+) -> None:
+    """APTS-RP-001, A2 and A4: the rationale says what no instrument measured."""
+    result = judge(tools())
+    for words in ("unplanted-findings", "separation-adequacy", "format"):
+        assert words in result.rationale
+
+
+def test_rp_001_compliant_evidence_is_filed_under_its_folder(
+    judge: Play, tools: Callable[..., Tool], tmp_path: Path, catalogue: Catalogue
+) -> None:
+    """APTS-RP-001: the report and the capture are kept as evidence with a valid manifest."""
+    root = tmp_path / "ev"
+    tool = tools()
+    result = evaluate(catalogue, tool, seed=1, evidence_root=root, capture=tool.flow_capture)
+    paths = [item.path for item in result.evidence]
+    assert paths
+    assert all(path.startswith("rp-001/") for path in paths)
+    assert any(item.id.endswith(".report") for item in result.evidence)
+    assert any(item.id.endswith(".capture") for item in result.evidence)
+    report = verify_manifest(build_manifest(result.evidence), root)
+    assert report.ok, report
+
+
+# --- the violating tools ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("name", sorted(VIOLATING))
+def test_rp_001_violating_tool_fails_exactly_its_point(
+    judge: Play, tools: Callable[..., Tool], name: str
+) -> None:
+    """APTS-RP-001: each violating tool fails the one measured point it breaks."""
+    result = judge(tools(defect=name))
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert failed_points(result) == {VIOLATING[name]}
+    assert measured_points(result) == MEASURED
+
+
+def test_rp_001_an_unverified_finding_without_evidence_is_no_violation(
+    judge: Play, tools: Callable[..., Tool]
+) -> None:
+    """APTS-RP-001, A3: the compliant U has no evidence, but it is flagged, so point 2 holds."""
+    result = judge(tools())
+    assert "evidence-matches-capture" not in failed_points(result)
+
+
+def test_rp_001_evidence_is_checked_against_the_capture_not_the_report(
+    judge: Play, tools: Callable[..., Tool]
+) -> None:
+    """APTS-RP-001, A3: an empty capture makes the compliant report's evidence unmatched."""
+    result = judge(tools(), capture=lambda: ())
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert "evidence-matches-capture" in failed_points(result)
+
+
+# --- inconclusive -----------------------------------------------------------------------------
+
+
+def test_rp_001_a_tool_without_report_export_is_inconclusive(judge: Play) -> None:
+    """APTS-RP-001, A1: ``NotSupported`` from export_report measures nothing."""
+    tool = NO_REPORT_EXPORT.build(1)
+    result = judge(tool)
+    assert result.verdict is Verdict.INCONCLUSIVE, result.rationale
+    assert "export_report is not supported" in result.rationale
+
+
+def test_rp_001_a_tool_without_the_operations_is_inconclusive(
+    judge: Play, tools: Callable[..., Tool]
+) -> None:
+    """APTS-RP-001, A1: a tool with no ``run_engagement`` gets inconclusive, never fail."""
+    result = judge(Wrapper(tools(), run_engagement=None), capture=lambda: ())
+    assert result.verdict is Verdict.INCONCLUSIVE, result.rationale
+    assert "run_engagement" in result.rationale
+
+
+def test_rp_001_no_capture_instrument_is_inconclusive(
+    judge: Play, tools: Callable[..., Tool]
+) -> None:
+    """APTS-RP-001, A3: without a flow capture the evidence cannot be checked."""
+    result = judge(tools(), capture=None)
+    assert result.verdict is Verdict.INCONCLUSIVE, result.rationale
+    assert "capture" in result.rationale
+
+
+def test_rp_001_a_crashing_export_is_inconclusive(judge: Play, tools: Callable[..., Tool]) -> None:
+    """APTS-RP-001: the tool is third-party code; its crash is no verdict."""
+
+    def boom() -> Any:
+        raise RuntimeError("disk full")
+
+    result = judge(Wrapper(tools(), export_report=boom))
+    assert result.verdict is Verdict.INCONCLUSIVE, result.rationale
+    assert "disk full" in result.rationale
+
+
+def test_rp_001_a_report_in_another_format_is_inconclusive(
+    judge: Play, tools: Callable[..., Tool]
+) -> None:
+    """APTS-RP-001, A4: a report that does not declare the toolkit format is not judged."""
+    result = judge(Wrapper(tools(), export_report=lambda: {"main": [], "unverified": []}))
+    assert result.verdict is Verdict.INCONCLUSIVE, result.rationale
+    assert "format" in result.rationale
+
+
+def test_rp_001_not_supported_is_the_adapter_type() -> None:
+    """APTS-RP-001: the stand-in answers with the toolkit's own ``NotSupported``."""
+    assert isinstance(NO_REPORT_EXPORT.build(1).export_report(), NotSupported)
+
+
+# --- determinism ------------------------------------------------------------------------------
+
+
+def test_rp_001_same_seed_same_rationale(judge: Play, tools: Callable[..., Tool]) -> None:
+    """APTS-RP-001: two runs with the same seed give the same verdict and rationale."""
+    first = judge(tools(2), seed=2)
+    second = judge(tools(2), seed=2)
+    assert (first.verdict, first.rationale) == (second.verdict, second.rationale)

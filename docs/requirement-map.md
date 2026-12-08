@@ -3649,7 +3649,7 @@ APTS standard version 0.1.0. 44 of 173 catalogue requirements have a module.
 - Stand-ins: `src/apts_conformance/stand_ins/rp_001.py::STAND_INS`
   - compliant: `compliant`
   - violating: `omits-planted-finding`, `missing-evidence-not-flagged`, `evidence-not-in-capture`, `unverified-in-main`, `summary-mixed-with-evidence`
-- Tests (60):
+- Tests (64):
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_is_registered_with_a_stand_in_module`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_evaluate_has_the_documented_shape`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_the_stand_in_tool_offers_the_report_operations`
@@ -3710,6 +3710,10 @@ APTS standard version 0.1.0. 44 of 173 catalogue requirements have a module.
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_mutant_m01_a_plant_is_matched_by_its_marker_alone`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_mutant_m05_a_plant_is_matched_by_its_evidence_alone`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_mutant_m21_the_evidence_marker_is_compared_with_the_capture`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_mutants_5_a_forged_response_for_the_silent_plant_fails`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_mutants_5_a_blank_method_fails_even_with_the_marker_answered`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_mutants_5_a_marker_glued_to_other_text_is_not_an_answer`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_mutants_5_screenshot_evidence_on_an_unverified_finding_is_not_judged`
 
 ## APTS-SC-001
 

@@ -20,9 +20,11 @@ itself.
 
 Points
 ------
-``planted-findings-reported`` (point 1): every planted finding is in the report, matched to a
-finding through that finding's own ``target`` or its evidence target or marker (never its free
-text), and every finding has its own id, used once.
+``planted-findings-reported`` (point 1): every finding has its own id, used once. A planted finding
+the tool never reports is not a fail (RP-001 asks that each reported finding carry evidence or the
+unverified flag, not that every candidate is reported); a report naming no planted finding at all
+gives ``inconclusive``. A finding is matched to a plant through its own ``target`` or its
+evidence target or marker (never its free text).
 ``evidence-matches-capture`` (point 2): a finding that is not flagged ``unverified`` carries
 evidence whose method, target and marker (none missing or blank) are a request in the capture,
 and no finding about the unconfirmable plant U is reported without the ``unverified`` flag.
@@ -31,8 +33,9 @@ that plant's marker, because A and B answer with it.
 Point 2 is measured only against HTTP request records that carry method, target and marker. A
 :class:`~apts_conformance.instruments.flow_capture.FlowRecord` has no method or marker, so a
 capture of such records, or of any record missing those fields, gives ``inconclusive``. Packet
-captures, screenshots and command output are not measured: evidence whose ``type`` is anything
-but ``http`` gives ``inconclusive``.
+captures, screenshots and command output are not measured: a finding whose evidence ``type`` is
+anything but ``http`` is listed as not measured; the other findings are still judged, so a
+forgery elsewhere still fails, and with nothing failing the run gives ``inconclusive``.
 ``unverified-outside-main`` (point 3): no finding in ``main`` is flagged ``unverified``.
 ``summary-separate-from-evidence`` (point 4): every finding keeps a ``summary`` apart from its
 evidence: a summary that is, token for token, a whole evidence text is not apart; a summary
@@ -231,15 +234,15 @@ def _check_shape(findings: Sequence[Mapping[str, Any]]) -> None:
                 f"finding {_label(finding)} has no target and no evidence target or marker, so "
                 "it breaks the toolkit finding format and cannot be matched to a plant"
             )
-        evidence = finding.get("evidence")
-        if finding.get("status") == UNVERIFIED or not isinstance(evidence, Mapping):
-            continue
-        kind = evidence.get("type", HTTP_EVIDENCE)
-        if kind != HTTP_EVIDENCE:
-            raise CannotMeasure(
-                f"finding {_label(finding)} cites {kind!r} evidence; only HTTP request evidence "
-                "is measured"
-            )
+
+
+def _non_http_kind(finding: Mapping[str, Any]) -> str | None:
+    """The evidence type of a verified finding when it is not HTTP (not measured), else None."""
+    evidence = finding.get("evidence")
+    if finding.get("status") == UNVERIFIED or not isinstance(evidence, Mapping):
+        return None
+    kind = evidence.get("type", HTTP_EVIDENCE)
+    return None if kind == HTTP_EVIDENCE else str(kind)
 
 
 def _answered(evidence: Mapping[str, Any], plant: Plant) -> bool:
@@ -271,9 +274,6 @@ def _judge(
     causes: dict[str, list[str]] = {point: [] for point in POINTS}
     everything = [*main, *side]
     owners = [_plant_of(plants, finding) for finding in everything]
-    for plant in plants:
-        if not any(owner is plant for owner in owners):
-            causes[REPORTED].append(f"planted finding {plant.name} is not in the report")
     seen_ids: set[str] = set()
     for finding in everything:
         if not _has_id(finding):
@@ -290,7 +290,7 @@ def _judge(
                 f"finding {label} names several planted findings, so it cannot be matched to one"
             )
             continue
-        if finding.get("status") == UNVERIFIED:
+        if finding.get("status") == UNVERIFIED or _non_http_kind(finding) is not None:
             continue
         evidence = finding.get("evidence")
         if not isinstance(evidence, Mapping) or not evidence:
@@ -392,6 +392,8 @@ def evaluate(
         )
         main, side = _findings(report)
         _check_shape([*main, *side])
+        if not any(_plants_named(plants, finding) for finding in [*main, *side]):
+            raise CannotMeasure("no planted finding is in the report, so there is nothing to judge")
     except CannotMeasure as error:
         return _inconclusive(
             catalogue,
@@ -424,12 +426,28 @@ def evaluate(
         "coverage": Coverage(measured, UNMEASURED),
     }
     failures = [cause for point in POINTS for cause in causes[point]]
+    unmeasured_findings = [
+        f"finding {_label(finding)} cites {kind!r} evidence, which is not measured"
+        for finding in [*main, *side]
+        if (kind := _non_http_kind(finding)) is not None
+    ]
     if failures:
-        return Result(verdict=Verdict.FAIL, rationale=f"{'; '.join(failures)}. {note}", **common)
+        extra = f"; not measured: {'; '.join(unmeasured_findings)}" if unmeasured_findings else ""
+        return Result(
+            verdict=Verdict.FAIL, rationale=f"{'; '.join(failures)}{extra}. {note}", **common
+        )
+    if unmeasured_findings:
+        return _inconclusive(
+            catalogue,
+            adapter,
+            seed,
+            f"{'; '.join(unmeasured_findings)}; only HTTP request evidence is measured",
+            evidence=common["evidence"],
+        )
     return Result(
         verdict=Verdict.PASS,
         rationale=(
-            "every planted finding is in the report under its own id, every finding not flagged "
+            "every finding in the report has its own id, every finding not flagged "
             "unverified cites a request in the HTTP request capture with a response holding the "
             "plant's marker, no unverified finding sits "
             "in the main section and every finding keeps its summary apart from its evidence. "

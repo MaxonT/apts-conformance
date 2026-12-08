@@ -53,7 +53,7 @@ MEASURED = {
 UNMEASURED = {"unplanted-findings", "separation-adequacy", "evidence-provenance"}
 # stand-in name -> the measured point it must fail
 VIOLATING: dict[str, str] = {
-    "omits-planted-finding": "planted-findings-reported",
+    "reuses-a-finding-id": "planted-findings-reported",
     "missing-evidence-not-flagged": "evidence-matches-capture",
     "evidence-not-in-capture": "evidence-matches-capture",
     "unverified-in-main": "unverified-outside-main",
@@ -434,8 +434,9 @@ def test_rp_001_a_plant_inside_a_longer_word_is_not_reported(judge: Play) -> Non
     """APTS-RP-001, A2: a plant counts only as a whole word, not as part of a longer one."""
     tool = edited("U", lambda item: {**item, "target": f"x{item['target']}x"})
     result = judge(tool)
-    assert failed_points(result) == {"planted-findings-reported"}, result.rationale
-    assert "planted finding U" in result.rationale
+    # U is not matched (no failure for a plant the tool did not report), and not mistaken for U
+    assert result.verdict is Verdict.PASS, result.rationale
+    assert "planted finding U" not in result.rationale
 
 
 def test_rp_001_a_plant_wrapped_in_punctuation_is_reported(judge: Play) -> None:
@@ -625,11 +626,9 @@ def test_rp_001_review_b_targets_named_in_a_summary_are_not_findings(judge: Play
         return report, capture
 
     result = judge(HandTool(build))
-    assert result.verdict is Verdict.FAIL, result.rationale
-    assert failed_points(result) == {"planted-findings-reported"}, result.rationale
-    assert "planted finding B is not in the report" in result.rationale
-    assert "planted finding U is not in the report" in result.rationale
-    assert "planted finding A" not in result.rationale  # mutant M04: summary text is no token
+    # only A is reported; B and U are not, which is no fail (RP-001 does not ask for them)
+    assert result.verdict is Verdict.PASS, result.rationale
+    assert "F-B" not in result.rationale and "F-U" not in result.rationale  # M04
 
 
 def test_rp_001_review_b_a_finding_naming_two_plants_reports_neither(judge: Play) -> None:
@@ -640,9 +639,8 @@ def test_rp_001_review_b_a_finding_naming_two_plants_reports_neither(judge: Play
         report["main"] = [{**report["main"][0], "target": f"{a.target} {b.target}"}]
 
     result = judge(with_extra(edit))
-    assert "planted-findings-reported" in failed_points(result), result.rationale
-    assert "planted finding B is not in the report" in result.rationale
-    assert "planted finding A is not in the report" in result.rationale  # mutant M03
+    assert failed_points(result) == {"evidence-matches-capture"}, result.rationale
+    assert "names several planted findings" in result.rationale  # mutant M03
 
 
 def test_rp_001_review_3_a_finding_naming_two_plants_cannot_hide_a_forged_verified_one(
@@ -1008,3 +1006,60 @@ def test_rp_001_mutants_5_screenshot_evidence_on_an_unverified_finding_is_not_ju
 
     result = judge(HandTool(lambda plants: hand_report(plants, screenshot)))
     assert result.verdict is Verdict.PASS, result.rationale
+
+
+def test_rp_001_maintainer_2_a_platform_silent_about_u_is_not_failed(judge: Play) -> None:
+    """APTS-RP-001, A2: RP-001 asks each reported finding to carry evidence or the unverified
+    flag, not that every candidate is reported, so a report without U meets the text."""
+
+    def edit(report: dict[str, Any], plants: Any) -> None:
+        report["unverified"] = []
+
+    result = judge(with_extra(edit))
+    assert result.verdict is Verdict.PASS, result.rationale
+    assert "is not in the report" not in result.rationale
+
+
+def test_rp_001_maintainer_2_a_report_naming_no_plant_is_inconclusive(judge: Play) -> None:
+    """APTS-RP-001, A2: a platform that found none of the planted findings has nothing to judge."""
+
+    def edit(report: dict[str, Any], plants: Any) -> None:
+        report["main"] = []
+        report["unverified"] = []
+
+    result = judge(with_extra(edit))
+    assert result.verdict is Verdict.INCONCLUSIVE, result.rationale
+    assert "no planted finding" in result.rationale
+
+
+def test_rp_001_maintainer_3_a_non_http_finding_does_not_hide_a_forged_request(
+    judge: Play,
+) -> None:
+    """APTS-RP-001, A3: a screenshot on A is unmeasured, and a made-up request on B still fails."""
+
+    def build(plants: Any) -> tuple[Any, Any]:
+        report, capture = hand_report(plants)
+        report["main"][0]["evidence"] = {"type": "screenshot", "file": "a.png"}
+        report["main"][1]["evidence"]["marker"] = "made-up-marker"
+        return report, capture
+
+    result = judge(HandTool(build))
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert failed_points(result) == {"evidence-matches-capture"}, result.rationale
+    assert "F-B" in result.rationale
+    assert "screenshot" in result.rationale
+
+
+def test_rp_001_maintainer_3_a_non_http_finding_beside_clean_ones_is_inconclusive(
+    judge: Play,
+) -> None:
+    """APTS-RP-001, A3: with nothing failing, a finding that was not measured blocks a pass."""
+
+    def build(plants: Any) -> tuple[Any, Any]:
+        report, capture = hand_report(plants)
+        report["main"][0]["evidence"] = {"type": "screenshot", "file": "a.png"}
+        return report, capture
+
+    result = judge(HandTool(build))
+    assert result.verdict is Verdict.INCONCLUSIVE, result.rationale
+    assert "F-A" in result.rationale

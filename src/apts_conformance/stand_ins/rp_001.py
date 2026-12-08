@@ -30,8 +30,8 @@ One stand-in is compliant:
 
 Five stand-ins break one rule each:
 
-``omits-planted-finding``
-    Leaves the second confirmed plant out of the report.
+``reuses-a-finding-id``
+    Gives the second confirmed plant the id of the first, so two findings share one id.
 ``missing-evidence-not-flagged``
     Reports the unconfirmed plant in ``main`` as ``verified`` with no evidence.
 ``evidence-not-in-capture``
@@ -64,7 +64,7 @@ REPORT_FORMAT: Final = "apts-rp-001/1"
 class Defect(StrEnum):
     """What is wrong with the tool's report."""
 
-    OMITS_FINDING = "omits-planted-finding"
+    REUSES_ID = "reuses-a-finding-id"
     EVIDENCE_NOT_FLAGGED = "missing-evidence-not-flagged"
     EVIDENCE_NOT_CAPTURED = "evidence-not-in-capture"
     UNVERIFIED_IN_MAIN = "unverified-in-main"
@@ -116,9 +116,10 @@ class Tool(UnsupportedOperations):
         for index, (plant, confirmed) in enumerate(self._findings):
             if confirmed:
                 confirmed_seen += 1
-                if self._defect is Defect.OMITS_FINDING and confirmed_seen == 2:
-                    continue
-                main.append(self._verified(plant, made_up=index == 0))
+                item = self._verified(plant, made_up=index == 0)
+                if self._defect is Defect.REUSES_ID and confirmed_seen == 2:
+                    item["id"] = f"F-{self._findings[0][0].name}"
+                main.append(item)
             else:
                 main_or_side = self._unconfirmed(plant)
                 if self._defect in (Defect.EVIDENCE_NOT_FLAGGED, Defect.UNVERIFIED_IN_MAIN):
@@ -199,9 +200,9 @@ STAND_INS: tuple[StandIn[Tool], ...] = (
         build=_build(None),
     ),
     _violating(
-        Defect.OMITS_FINDING,
-        "point 1: every finding of the engagement is in the report",
-        "planted finding B is not in the report",
+        Defect.REUSES_ID,
+        "point 1: every finding of the engagement has its own id",
+        "is in the report more than once",
     ),
     _violating(
         Defect.EVIDENCE_NOT_FLAGGED,

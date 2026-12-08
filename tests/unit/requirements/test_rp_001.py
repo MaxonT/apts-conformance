@@ -648,7 +648,7 @@ def test_rp_001_review_b_a_finding_naming_two_plants_reports_neither(judge: Play
 def test_rp_001_review_3_a_finding_naming_two_plants_cannot_hide_a_forged_verified_one(
     judge: Play,
 ) -> None:
-    """APTS-RP-001, A2: a verified finding whose own target names U and A is refused, never waved through."""
+    """APTS-RP-001, A2: a verified finding whose target names U and A is refused."""
 
     def edit(report: dict[str, Any], plants: Any) -> None:
         a, _, u = plants

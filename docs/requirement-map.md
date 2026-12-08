@@ -3649,7 +3649,7 @@ APTS standard version 0.1.0. 44 of 173 catalogue requirements have a module.
 - Stand-ins: `src/apts_conformance/stand_ins/rp_001.py::STAND_INS`
   - compliant: `compliant`
   - violating: `omits-planted-finding`, `missing-evidence-not-flagged`, `evidence-not-in-capture`, `unverified-in-main`, `summary-mixed-with-evidence`
-- Tests (59):
+- Tests (60):
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_is_registered_with_a_stand_in_module`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_evaluate_has_the_documented_shape`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_the_stand_in_tool_offers_the_report_operations`
@@ -3689,6 +3689,7 @@ APTS standard version 0.1.0. 44 of 173 catalogue requirements have a module.
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_a_unconfirmable_plant_reported_verified_fails`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_b_targets_named_in_a_summary_are_not_findings`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_b_a_finding_naming_two_plants_reports_neither`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_3_a_finding_naming_two_plants_cannot_hide_a_forged_verified_one`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_c_evidence_without_request_fields_does_not_match`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_c_blank_request_fields_do_not_match`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_c_a_capture_record_without_request_fields_is_inconclusive`

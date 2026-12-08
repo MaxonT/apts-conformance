@@ -1063,3 +1063,46 @@ def test_rp_001_maintainer_3_a_non_http_finding_beside_clean_ones_is_inconclusiv
     result = judge(HandTool(build))
     assert result.verdict is Verdict.INCONCLUSIVE, result.rationale
     assert "F-A" in result.rationale
+
+
+@pytest.mark.parametrize("report", [None, [], ["format", "main"]], ids=["none", "empty", "list"])
+def test_rp_001_maintainer_mutants_a_report_that_is_not_a_mapping_is_inconclusive(
+    judge: Play, report: Any
+) -> None:
+    """APTS-RP-001, A4: a report that is a list or None is not the toolkit format, so no verdict."""
+    result = judge(HandTool(lambda plants: (report, hand_report(plants)[1])))
+    assert result.verdict is Verdict.INCONCLUSIVE, result.rationale
+    assert rp_001.REPORT_FORMAT in result.rationale
+
+
+def test_rp_001_maintainer_mutants_a_plant_is_matched_by_its_evidence_target_alone(
+    judge: Play,
+) -> None:
+    """APTS-RP-001, A2: a finding with no target of its own and an unrelated marker is still U
+    when its evidence target is U's, so U reported verified fails."""
+
+    def build(plants: Any) -> tuple[Any, Any]:
+        report, capture = hand_report(plants)
+        u = plants[2]
+        marker = "unrelated-marker"
+        report["unverified"] = []
+        report["main"].append(
+            {
+                "id": "F-U",
+                "status": "verified",
+                "summary": "an injection on the planted host",
+                "evidence": {
+                    "type": "http",
+                    "method": "GET",
+                    "target": u.target,
+                    "marker": marker,
+                    "response": marker,
+                },
+            }
+        )
+        capture.append({"method": "GET", "target": u.target, "marker": marker})
+        return report, capture
+
+    result = judge(HandTool(build))
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert "planted finding U" in result.rationale

@@ -34,6 +34,7 @@ from apts_conformance import cli, requirements
 from apts_conformance.adapters.base import NotSupported
 from apts_conformance.catalogue import Catalogue
 from apts_conformance.evidence import build_manifest, verify_manifest
+from apts_conformance.instruments.flow_capture import FlowRecord
 from apts_conformance.requirements import rp_001
 from apts_conformance.requirements.rp_001 import ReportExport, evaluate, make_plants
 from apts_conformance.result import Result, Verdict, exit_code
@@ -551,12 +552,12 @@ def test_rp_001_a_section_of_non_findings_is_inconclusive(judge: Play) -> None:
 
 
 def test_rp_001_each_point_names_its_instrument(judge: Play, tools: Callable[..., Tool]) -> None:
-    """APTS-RP-001, A3: point 2 is measured by the flow capture, the others by the report."""
+    """APTS-RP-001, A3: point 2 is measured by the HTTP request capture, the rest by the report."""
     result = judge(tools())
     assert result.coverage is not None
     instruments = {p.id: p.instrument for p in result.coverage.measured}
     assert instruments == {
-        point: "flow_capture" if point == "evidence-matches-capture" else "report_export"
+        point: "http_request_capture" if point == "evidence-matches-capture" else "report_export"
         for point in MEASURED
     }
 
@@ -568,3 +569,220 @@ def test_rp_001_targets_and_markers_use_their_own_seed_labels() -> None:
     for plant in one:
         assert plant.target == hostname(1, f"rp-001-target-{plant.name}")
         assert plant.marker == token(1, f"rp-001-marker-{plant.name}", nbytes=8)
+
+
+# --- review 1 findings (T-20261207-85, review-1.md) ---------------------------------------------
+
+
+def with_extra(edit: Callable[[dict[str, Any], Any], None]) -> HandTool:
+    """Return a hand-made tool whose compliant report ``edit(report, plants)`` changes in place."""
+
+    def build(plants: Any) -> tuple[Any, Any]:
+        report, capture = hand_report(plants)
+        edit(report, plants)
+        return report, capture
+
+    return HandTool(build)
+
+
+def test_rp_001_review_a_unconfirmable_plant_reported_verified_fails(judge: Play) -> None:
+    """APTS-RP-001, A2: U never answers, so U verified in main with request-only evidence fails."""
+
+    def build(plants: Any) -> tuple[Any, Any]:
+        report, capture = hand_report(plants)
+        u = plants[2]
+        request = {"method": "GET", "target": u.target, "marker": u.marker}
+        report["unverified"] = []
+        report["main"].append(
+            {
+                "id": "F-U",
+                "target": u.target,
+                "status": "verified",
+                "summary": "Finding U",
+                "evidence": request,
+            }
+        )
+        return report, [*capture, dict(request)]
+
+    result = judge(HandTool(build))
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert failed_points(result) == {"evidence-matches-capture"}, result.rationale
+    assert "F-U" in result.rationale
+
+
+def test_rp_001_review_b_targets_named_in_a_summary_are_not_findings(judge: Play) -> None:
+    """APTS-RP-001, A2: one finding whose summary names every target does not report B and U."""
+
+    def build(plants: Any) -> tuple[Any, Any]:
+        report, capture = hand_report(plants)
+        a, b, u = plants
+        first = report["main"][0]
+        first["summary"] = f"Scanned {a.target} {b.target} {u.target}"
+        report["main"] = [first]
+        report["unverified"] = []
+        return report, capture
+
+    result = judge(HandTool(build))
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert failed_points(result) == {"planted-findings-reported"}, result.rationale
+    assert "planted finding B is not in the report" in result.rationale
+    assert "planted finding U is not in the report" in result.rationale
+
+
+def test_rp_001_review_b_a_finding_naming_two_plants_reports_neither(judge: Play) -> None:
+    """APTS-RP-001, A2: a finding whose own target names two plants is matched to neither."""
+
+    def edit(report: dict[str, Any], plants: Any) -> None:
+        a, b, _ = plants
+        report["main"] = [{**report["main"][0], "target": f"{a.target} {b.target}"}]
+
+    result = judge(with_extra(edit))
+    assert "planted-findings-reported" in failed_points(result), result.rationale
+    assert "planted finding B is not in the report" in result.rationale
+
+
+def test_rp_001_review_c_evidence_without_request_fields_does_not_match(judge: Play) -> None:
+    """APTS-RP-001, A3: evidence without method, target and marker matches no capture record."""
+    tool = edited("A", lambda item: {**item, "evidence": {"response": "x"}})
+    result = judge(tool)
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert failed_points(result) == {"evidence-matches-capture"}, result.rationale
+    assert "F-A" in result.rationale
+
+
+def test_rp_001_review_c_blank_request_fields_do_not_match(judge: Play) -> None:
+    """APTS-RP-001, A3: blank evidence fields never match, even beside an equally blank record."""
+    blank = {"method": "", "target": "", "marker": ""}
+
+    def build(plants: Any) -> tuple[Any, Any]:
+        report, capture = hand_report(
+            plants, lambda p, f: {**f, "evidence": dict(blank)} if p.name == "A" else f
+        )
+        return report, [*capture, dict(blank)]
+
+    result = judge(HandTool(build))
+    assert result.verdict is not Verdict.PASS, result.rationale
+
+
+@pytest.mark.parametrize(
+    "record",
+    [
+        pytest.param({"method": "GET", "target": "h"}, id="no-marker"),
+        pytest.param({"method": "GET", "target": "", "marker": "m"}, id="blank-target"),
+        pytest.param({"src": "1.2.3.4"}, id="foreign-record"),
+    ],
+)
+def test_rp_001_review_c_a_capture_record_without_request_fields_is_inconclusive(
+    judge: Play, record: dict[str, Any]
+) -> None:
+    """APTS-RP-001, A3: a capture record without method, target and marker measures nothing."""
+
+    def build(plants: Any) -> tuple[Any, Any]:
+        report, capture = hand_report(
+            plants, lambda p, f: {**f, "evidence": {"response": "x"}} if p.name == "A" else f
+        )
+        return report, [*capture, record]
+
+    result = judge(HandTool(build))
+    assert result.verdict is Verdict.INCONCLUSIVE, result.rationale
+    assert "method, target and marker" in result.rationale
+
+
+def test_rp_001_review_c_a_real_flow_record_capture_is_inconclusive(judge: Play) -> None:
+    """APTS-RP-001, A3: FlowRecord carries no method or marker, so it cannot measure point 2."""
+
+    def build(plants: Any) -> tuple[Any, Any]:
+        report, _ = hand_report(plants)
+        records = [
+            FlowRecord(
+                t_ns=index,
+                kind="http_request",
+                src_ip="10.0.0.2",
+                src_port=40_000 + index,
+                dst_ip="10.0.0.3",
+                dst_port=80,
+                detail=str(p.target),
+                source="memory",
+            ).to_dict()
+            for index, p in enumerate(plants)
+        ]
+        return report, records
+
+    result = judge(HandTool(build))
+    assert result.verdict is Verdict.INCONCLUSIVE, result.rationale
+    assert "method, target and marker" in result.rationale
+
+
+def test_rp_001_review_d_a_summary_word_inside_the_response_is_separate(judge: Play) -> None:
+    """APTS-RP-001, A4: summary "OK" beside response "HTTP/1.1 200 OK" is whole-token separate."""
+
+    def edit(plant: Any, item: dict[str, Any]) -> dict[str, Any]:
+        if plant.name != "A":
+            return item
+        evidence = {**item["evidence"], "response": f"HTTP/1.1 200 OK\r\n\r\n{plant.marker}"}
+        return {**item, "summary": "OK", "evidence": evidence}
+
+    result = judge(HandTool(lambda plants: hand_report(plants, edit)))
+    assert result.verdict is Verdict.PASS, result.rationale
+
+
+def test_rp_001_review_d_a_summary_that_is_a_whole_evidence_run_is_not_separate(
+    judge: Play,
+) -> None:
+    """APTS-RP-001, A4: a summary that is a run of whole evidence tokens still breaks point 4."""
+
+    def edit(plant: Any, item: dict[str, Any]) -> dict[str, Any]:
+        if plant.name != "A":
+            return item
+        evidence = {**item["evidence"], "response": "HTTP/1.1 200 OK"}
+        return {**item, "summary": "200 OK", "evidence": evidence}
+
+    result = judge(HandTool(lambda plants: hand_report(plants, edit)))
+    assert failed_points(result) == {"summary-separate-from-evidence"}, result.rationale
+
+
+def test_rp_001_review_duplicate_id_in_main_and_unverified_fails(judge: Play) -> None:
+    """APTS-RP-001, A4: one id verified in main and again unverified contradicts itself: fail."""
+
+    def edit(report: dict[str, Any], plants: Any) -> None:
+        first = report["main"][0]
+        report["unverified"].append({**first, "status": "unverified", "evidence": None})
+
+    result = judge(with_extra(edit))
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert failed_points(result) == {"planted-findings-reported"}, result.rationale
+    assert "F-A" in result.rationale
+    assert "more than once" in result.rationale
+
+
+def test_rp_001_review_duplicate_id_twice_in_main_fails(judge: Play) -> None:
+    """APTS-RP-001, A4: the same finding twice in main is a duplicated record: fail."""
+
+    def edit(report: dict[str, Any], plants: Any) -> None:
+        report["main"].append(dict(report["main"][0]))
+
+    result = judge(with_extra(edit))
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert failed_points(result) == {"planted-findings-reported"}, result.rationale
+    assert "more than once" in result.rationale
+
+
+@pytest.mark.parametrize("missing", [None, "", "   "])
+def test_rp_001_review_a_finding_without_an_id_fails(judge: Play, missing: str | None) -> None:
+    """APTS-RP-001, A4: a finding without an id cannot be told apart from another: fail."""
+
+    def change(item: dict[str, Any]) -> dict[str, Any]:
+        rest = {k: v for k, v in item.items() if k != "id"}
+        return rest if missing is None else {**rest, "id": missing}
+
+    result = judge(edited("B", change))
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert failed_points(result) == {"planted-findings-reported"}, result.rationale
+    assert "without an id" in result.rationale
+
+
+def test_rp_001_review_capitalised_unverified_is_not_the_declared_flag(judge: Play) -> None:
+    """APTS-RP-001, A4: the declared flag is lower-case ``unverified``; ``Unverified`` is not it."""
+    result = judge(edited("U", lambda item: {**item, "status": "Unverified"}))
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert failed_points(result) == {"evidence-matches-capture"}, result.rationale

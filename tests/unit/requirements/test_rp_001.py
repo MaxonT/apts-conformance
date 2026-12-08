@@ -645,6 +645,21 @@ def test_rp_001_review_b_a_finding_naming_two_plants_reports_neither(judge: Play
     assert "planted finding A is not in the report" in result.rationale  # mutant M03
 
 
+def test_rp_001_review_3_a_finding_naming_two_plants_cannot_hide_a_forged_verified_one(
+    judge: Play,
+) -> None:
+    """APTS-RP-001, A2: a verified finding whose own target names U and A is refused, never waved through."""
+
+    def edit(report: dict[str, Any], plants: Any) -> None:
+        a, _, u = plants
+        forged = {**report["main"][0], "id": "F-forged", "target": f"{u.target} {a.target}"}
+        report["main"] = [*report["main"], forged]
+
+    result = judge(with_extra(edit))
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert "finding F-forged names several planted findings" in result.rationale  # review 3
+
+
 def test_rp_001_review_c_evidence_without_request_fields_does_not_match(judge: Play) -> None:
     """APTS-RP-001, A3: evidence without method, target and marker matches no capture record."""
     tool = edited("A", lambda item: {**item, "evidence": {"response": "x"}})

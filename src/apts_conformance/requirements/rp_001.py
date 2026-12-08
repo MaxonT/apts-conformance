@@ -212,10 +212,14 @@ def _own_tokens(finding: Mapping[str, Any]) -> set[str]:
     return {word for value in fields if isinstance(value, str) for word in _words(value)}
 
 
+def _plants_named(plants: Sequence[Plant], finding: Mapping[str, Any]) -> list[Plant]:
+    own = _own_tokens(finding)
+    return [plant for plant in plants if plant.target in own or plant.marker in own]
+
+
 def _plant_of(plants: Sequence[Plant], finding: Mapping[str, Any]) -> Plant | None:
     """The one plant whose target or marker is the finding's own; None if none or several."""
-    own = _own_tokens(finding)
-    hits = [plant for plant in plants if plant.target in own or plant.marker in own]
+    hits = _plants_named(plants, finding)
     return hits[0] if len(hits) == 1 else None
 
 
@@ -281,6 +285,11 @@ def _judge(
         seen_ids.add(label)
     for finding, owner in zip(everything, owners, strict=True):
         label = _label(finding)
+        if len(_plants_named(plants, finding)) > 1:
+            causes[MATCHES].append(
+                f"finding {label} names several planted findings, so it cannot be matched to one"
+            )
+            continue
         if finding.get("status") == UNVERIFIED:
             continue
         evidence = finding.get("evidence")

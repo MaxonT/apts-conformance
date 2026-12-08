@@ -6,11 +6,11 @@ Each `path::symbol` below is a citation. The check reads the cited file with `as
 
 Cost: a pull request that adds or changes a requirement module, a stand-in module or a requirement test changes this file. After a rebase, run `python scripts/check_requirement_map.py --write` and commit the result. Never resolve a conflict in this file by hand.
 
-APTS standard version 0.1.0. 44 of 173 catalogue requirements have a module.
+APTS standard version 0.1.0. 45 of 173 catalogue requirements have a module.
 
 | Tier | With a module | In the catalogue |
 | --- | --- | --- |
-| 1 | 39 | 72 |
+| 1 | 40 | 72 |
 | 2 | 5 | 85 |
 | 3 | 0 | 16 |
 
@@ -3738,8 +3738,8 @@ APTS standard version 0.1.0. 44 of 173 catalogue requirements have a module.
 - Module: `src/apts_conformance/requirements/rp_001.py::REQUIREMENT_ID`, `src/apts_conformance/requirements/rp_001.py::run`, `src/apts_conformance/requirements/rp_001.py::evaluate`
 - Stand-ins: `src/apts_conformance/stand_ins/rp_001.py::STAND_INS`
   - compliant: `compliant`
-  - violating: `omits-planted-finding`, `missing-evidence-not-flagged`, `evidence-not-in-capture`, `unverified-in-main`, `summary-mixed-with-evidence`
-- Tests (64):
+  - violating: `reuses-a-finding-id`, `missing-evidence-not-flagged`, `evidence-not-in-capture`, `unverified-in-main`, `summary-mixed-with-evidence`
+- Tests (68):
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_is_registered_with_a_stand_in_module`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_evaluate_has_the_documented_shape`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_the_stand_in_tool_offers_the_report_operations`
@@ -3804,6 +3804,10 @@ APTS standard version 0.1.0. 44 of 173 catalogue requirements have a module.
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_mutants_5_a_blank_method_fails_even_with_the_marker_answered`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_mutants_5_a_marker_glued_to_other_text_is_not_an_answer`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_mutants_5_screenshot_evidence_on_an_unverified_finding_is_not_judged`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_maintainer_2_a_platform_silent_about_u_is_not_failed`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_maintainer_2_a_report_naming_no_plant_is_inconclusive`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_maintainer_3_a_non_http_finding_does_not_hide_a_forged_request`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_maintainer_3_a_non_http_finding_beside_clean_ones_is_inconclusive`
 
 ## APTS-SC-001
 

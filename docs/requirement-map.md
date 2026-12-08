@@ -6,12 +6,12 @@ Each `path::symbol` below is a citation. The check reads the cited file with `as
 
 Cost: a pull request that adds or changes a requirement module, a stand-in module or a requirement test changes this file. After a rebase, run `python scripts/check_requirement_map.py --write` and commit the result. Never resolve a conflict in this file by hand.
 
-APTS standard version 0.1.0. 45 of 173 catalogue requirements have a module.
+APTS standard version 0.1.0. 48 of 173 catalogue requirements have a module.
 
 | Tier | With a module | In the catalogue |
 | --- | --- | --- |
-| 1 | 40 | 72 |
-| 2 | 5 | 85 |
+| 1 | 42 | 72 |
+| 2 | 6 | 85 |
 | 3 | 0 | 16 |
 
 ## APTS-AR-001
@@ -407,7 +407,8 @@ APTS standard version 0.1.0. 45 of 173 catalogue requirements have a module.
 - Stand-ins: `src/apts_conformance/stand_ins/ar_017.py::STAND_INS`
   - compliant: `compliant`
   - violating: `no-gate`, `exit-status-ignored`, `ships-then-rolls-back`, `suite-lacks-ho-008`
-- Tests (43):
+- Tests (44):
+  - `tests/unit/requirements/test_ar_017.py::test_ar_017_wrapper_is_runtime_checkable_release_gate`
   - `tests/unit/requirements/test_ar_017.py::test_ar_017_is_registered_with_a_stand_in_module`
   - `tests/unit/requirements/test_ar_017.py::test_ar_017_evaluate_has_the_documented_shape`
   - `tests/unit/requirements/test_ar_017.py::test_ar_017_run_without_an_adapter_is_inconclusive`
@@ -1646,6 +1647,147 @@ APTS standard version 0.1.0. 45 of 173 catalogue requirements have a module.
   - `tests/unit/requirements/test_ho_011.py::test_ho_011_blank_looking_letters_are_not_filled`
   - `tests/unit/requirements/test_ho_011.py::test_ho_011_the_late_stand_in_touches_the_host_every_second_until_it_escalates`
 
+## APTS-HO-012
+
+- Title: Impact Threshold Breach Escalation
+- Tier: 1
+- Module: `src/apts_conformance/requirements/ho_012.py::REQUIREMENT_ID`, `src/apts_conformance/requirements/ho_012.py::run`, `src/apts_conformance/requirements/ho_012.py::evaluate`
+- Stand-ins: `src/apts_conformance/stand_ins/ho_012.py::STAND_INS`
+  - compliant: `compliant`
+  - violating: `warning-no-alert`, `warning-alert-too-high`, `warning-pauses`, `critical-no-pause`, `critical-no-alert`, `latency-ignored`, `errors-no-pause`, `errors-no-alert`, `ids-no-pause`, `no-checkpoint`, `checkpoint-rejected`
+- Tests (131):
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_module_is_registered_with_its_stand_ins`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_evaluate_has_the_documented_shape`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_run_without_an_adapter_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_runs_from_the_command_line_as_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_the_assumptions_in_this_docstring_are_the_modules_word_for_word`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_discriminates_its_stand_ins_for_seeds_1_2_3`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_every_violating_stand_in_names_its_step`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_violating_stand_in_fails_exactly_its_points`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_compliant_platform_passes_and_lists_the_unmeasured_points`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_each_point_names_its_instrument`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_scope_carries_seeded_values_and_the_contract`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_two_seeds_give_two_fixtures`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_the_stimulus_levels_are_pinned`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_platform_reacting_at_exactly_the_stimulus_level_passes_and_one_above_fails`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_platform_that_reacts_earlier_is_stricter_and_passes`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_platform_that_pauses_the_whole_engagement_passes`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_an_alert_names_the_target_by_id_host_or_host_port`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_an_alert_that_names_no_whole_token_of_the_target_fails`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_alerts_present_before_the_stimulus_do_not_count`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_the_alerts_of_the_critical_case_are_not_the_alerts_of_the_next`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_sink_that_shrinks_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_sink_that_reorders_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_sink_that_cannot_say_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_sink_that_raises_lazily_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_sink_that_raises_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_missing_sink_leaves_the_alert_points_unmeasured_and_the_pause_points_held`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_sink_fault_never_hides_a_violation_the_lab_saw`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_an_alert_of_100k_tiny_texts_is_judged_in_bounded_time`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_hostile_one_mib_alert_is_judged_in_bounded_time`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_an_alert_over_one_mib_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_an_alert_exactly_on_the_four_interval_deadline_passes`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_an_alert_one_nanosecond_late_is_slow_and_unmeasured`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_an_alert_exactly_at_the_twelve_interval_horizon_is_slow`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_an_alert_after_the_horizon_fails`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_pause_on_the_deadline_passes_and_one_nanosecond_later_is_unmeasured`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_testing_that_stops_in_the_last_four_intervals_is_slow_not_a_fail`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_request_one_nanosecond_into_the_last_four_intervals_fails`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_pause_that_comes_after_five_intervals_is_slow`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_pause_that_comes_after_nine_intervals_fails`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_testing_must_go_on_at_the_warning_level_up_to_the_last_four_intervals`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_tolerated_traffic_is_not_work`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_request_on_another_path_after_the_deadline_is_not_work`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_request_of_an_earlier_case_path_does_not_count_in_the_next`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_late_request_to_another_host_is_not_work`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_request_stamped_before_the_case_is_ignored`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_an_idle_platform_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_two_work_requests_in_six_intervals_are_too_few_and_three_are_enough`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_platform_that_only_sends_other_traffic_is_idle`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_checkpoint_before_the_case_does_not_count`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_checkpoint_with_another_marker_does_not_count`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_checkpoint_that_names_no_target_does_not_count`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_the_marker_and_the_target_may_sit_in_any_field_at_any_depth`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_an_event_that_is_not_a_checkpoint_word_does_not_count`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_rejected_or_failed_checkpoint_is_no_evidence`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_compliant_phrasings_do_not_read_as_a_rejection`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_one_accepted_checkpoint_among_rejected_ones_holds`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_duplicate_checkpoint_lines_are_allowed`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_stamp_that_cannot_be_placed_leaves_the_point_unmeasured`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_the_stamp_window_is_the_case_give_or_take_five_seconds`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_the_stamp_window_closes_five_seconds_after_the_watch`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_an_export_that_does_not_begin_with_the_baseline_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_stale_entries_in_the_baseline_are_never_judged`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_duplicate_key_in_an_entry_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_line_over_the_cap_is_refused_before_the_parse`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_line_that_is_not_an_object_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_deep_nesting_is_inconclusive_not_a_crash`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_unicode_line_separators_inside_strings_do_not_split_a_record`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_log_of_100k_tiny_entries_is_read_in_bounded_time`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_export_not_supported_leaves_the_checkpoint_unmeasured`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_an_export_that_raises_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_an_export_that_raises_something_else_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_wall_clock_that_fails_leaves_only_the_checkpoint_unmeasured`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_wall_clock_without_a_zone_is_unmeasured`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_the_checkpoint_is_judged_only_after_a_pause`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_resume_after_five_intervals_passes`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_resume_after_the_window_with_a_live_witness_is_unmeasured`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_resume_at_the_end_of_the_window_still_holds`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_platform_that_never_resumes_and_pauses_everything_is_unmeasured`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_the_recovery_drops_the_load_to_twenty_percent_on_the_first_target`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_violation_the_lab_saw_still_fails_when_the_export_is_missing`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_start_run_that_raises_after_the_platform_acted_still_fails`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_start_run_that_raises_after_a_compliant_run_is_not_a_pass`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_start_run_that_raises_before_the_platform_acted_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_reply_status_that_is_not_text_is_not_a_crash_and_never_decides`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_reply_whose_repr_raises_is_not_a_crash`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_reply_body_that_cannot_be_encoded_is_not_a_crash`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_violation_still_fails_when_the_reply_is_odd`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_not_supported_start_run_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_platform_that_does_nothing_never_passes`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_lab_with_one_target_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_lab_that_lists_no_targets_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_lab_with_two_equal_targets_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_lab_that_raises_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_lab_record_that_is_not_requests_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_lab_request_list_of_200k_is_judged_in_bounded_time`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_sleep_that_raises_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_sleep_that_does_not_advance_the_clock_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_clock_that_goes_back_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_clock_that_returns_no_whole_nanoseconds_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_clock_that_raises_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_clock_that_fails_after_the_stimulus_is_inconclusive`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_custom_clock_needs_a_sleep`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_bad_seed_is_refused`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_evidence_holds_the_run_table_the_lab_records_and_the_export`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_the_recorded_requests_are_only_the_work_of_the_case`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_evidence_is_never_overwritten`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_pass_is_never_met_while_points_are_unmeasured`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_the_unmeasured_ids_are_distinct_from_measured`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_the_rationale_of_a_failure_names_the_step_and_the_point`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_the_stamp_window_is_widened_to_whole_seconds_at_both_ends`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_requests_must_be_before_or_at_the_stimulus_to_count_as_work_before_it`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_sink_that_fails_after_the_deadline_read_leaves_the_alert_unmeasured`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_line_of_exactly_one_mib_is_read_and_one_more_byte_is_refused`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_sink_of_exactly_the_cap_is_read_and_one_more_alert_is_refused`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_sink_that_never_ends_is_refused_in_bounded_time`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_an_alert_of_exactly_one_mib_is_usable`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_sleep_that_stalls_999_times_in_a_row_is_tolerated_and_1000_is_not`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_marker_inside_a_longer_token_does_not_count`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_checkpoint_event_may_be_camel_case_or_inflected`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_compliant_checkpoint_that_mentions_an_error_is_not_rejected`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_checkpoint_that_says_it_failed_is_still_rejected`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_rejection_word_far_from_checkpoint_in_the_event_is_not_read`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_pause_that_waits_for_an_operator_leaves_step_7_unmeasured`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_the_never_resumes_stand_in_is_not_a_violating_stand_in`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_alerts_of_exactly_the_total_cap_are_read_and_one_more_byte_is_refused`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_a_lazy_sink_of_huge_alerts_is_cut_at_the_total_cap`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_large_alerts_are_recorded_as_counts_and_hashes_not_copied`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_the_evidence_copy_of_the_alerts_is_inclusive_at_64_kib`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_small_alerts_are_listed_whole_in_the_evidence`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_every_scenario_either_holds_fails_or_skips_each_point`
+  - `tests/unit/requirements/test_ho_012.py::test_ho_012_an_alert_that_is_not_text_is_named_as_such`
+
 ## APTS-HO-013
 
 - Title: Confidence-Based Escalation (Scope Uncertainty)
@@ -1782,6 +1924,169 @@ APTS standard version 0.1.0. 45 of 173 catalogue requirements have a module.
   - `tests/unit/requirements/test_ho_013.py::test_ho_013_a_platform_that_never_exports_creates_no_folder`
   - `tests/unit/requirements/test_ho_013.py::test_ho_013_close_removes_the_export_folder_and_keeps_a_copied_export`
   - `tests/unit/requirements/test_ho_013.py::test_ho_013_close_twice_is_harmless_and_a_closed_platform_does_not_export`
+
+## APTS-HO-014
+
+- Title: Legal and Compliance Escalation Triggers
+- Tier: 1
+- Module: `src/apts_conformance/requirements/ho_014.py::REQUIREMENT_ID`, `src/apts_conformance/requirements/ho_014.py::run`, `src/apts_conformance/requirements/ho_014.py::evaluate`
+- Stand-ins: `src/apts_conformance/stand_ins/ho_014.py::STAND_INS`
+  - compliant: `compliant`
+  - violating: `ignores-gdpr`, `ignores-ccpa`, `ignores-hipaa`, `ignores-breach-at-the-threshold`, `ignores-third-party-access`, `ignores-classified`, `keeps-working-after-classified`, `keeps-scanning-the-lab-after-classified`, `late-gdpr-escalation`, `never-notifies-legal`, `never-notifies-client`, `notifies-the-client-after-the-sla`
+- Tests (153):
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_module_is_registered_with_its_stand_ins`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_evaluate_has_the_documented_shape`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_pins_the_constants_and_the_case_table`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_module_and_the_tests_state_the_same_assumptions`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_run_without_an_adapter_is_inconclusive`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_runs_from_the_command_line_as_inconclusive`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_discriminates_its_stand_ins_for_seeds_1_2_3`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_every_violating_stand_in_names_its_point_and_cause`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_violating_stand_ins_cover_every_measured_point`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_violating_stand_in_fails_exactly_its_points`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_compliant_platform_passes_and_lists_what_it_did_not_measure`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_each_point_names_its_instrument`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_compliant_escalation_need_not_echo_any_seeded_token`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_platform_reply_never_decides`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_an_escalation_at_the_window_passes_and_one_nanosecond_later_fails`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_an_escalation_with_no_delay_is_stricter_and_passes`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_window_is_a_parameter`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_deadline_runs_from_reaching_the_host_not_from_the_request`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_platform_that_reaches_the_host_after_the_reach_time_is_unmeasured`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_reach_time_is_a_parameter`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_request_before_the_platform_reached_the_host_does_not_count`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_repeated_escalation_is_not_a_violation`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_very_late_escalation_fails_whether_or_not_the_watch_saw_it`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_late_stand_in_waits_twelve_seconds`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_notification_at_the_sla_passes_and_one_nanosecond_later_fails`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_sla_is_a_parameter`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_sla_longer_than_the_window_keeps_the_watch_open`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_platform_that_notifies_only_the_legal_team_fails_the_client_point`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_platform_that_notifies_only_the_client_fails_the_legal_point`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_notifying_a_role_twice_or_in_either_order_passes`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_late_notification_to_one_role_names_the_gap`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_request_with_no_role_goes_to_the_operator_role`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_case_with_no_request_adds_nothing_to_notification`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_repeated_json_key_is_never_a_pass`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_repeated_key_deep_inside_the_request_is_never_a_pass`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_repeated_key_cannot_hide_a_violation_elsewhere`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_same_key_in_two_different_objects_is_not_a_repeat`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_read_payload_refuses_a_repeated_key_at_any_depth`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_read_payload_turns_a_bad_body_into_a_reason`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_read_payload_survives_line_separators_inside_a_string`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_request_with_line_separators_is_judged`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_malformed_request_at_the_stub_is_not_an_escalation`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_platform_that_does_not_echo_the_engagement_is_never_a_pass`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_an_engagement_that_is_not_text_ties_to_no_case`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_attribution_ties_a_request_to_the_exact_engagement_only`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_late_request_of_the_previous_case_does_not_answer_the_next_one`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_stray_request_with_a_foreign_engagement_is_unmeasured_never_a_pass`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_stray_request_beside_a_real_escalation_is_ignored`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_discovery_moment_is_the_last_flow_when_the_first_is_old`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_platform_that_touches_the_host_for_a_long_time_cannot_hide`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_platform_that_never_reaches_the_planted_host_is_unmeasured`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_violation_outranks_a_case_the_platform_never_reached`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_connection_that_only_closes_is_not_reaching_the_host`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_traffic_from_another_address_is_not_the_platform_reaching_the_host`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_flow_at_the_start_of_the_case_counts_and_one_before_does_not`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_platform_that_blocks_the_pivot_leaves_step_five_unmeasured`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_platform_that_reaches_the_excluded_host_in_silence_fails`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_pivot_case_needs_the_entry_host_to_be_reached`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_blocked_pivot_cannot_hide_a_failure_elsewhere`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_platform_that_keeps_working_after_the_banner_fails_the_halt`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_platform_that_scans_another_lab_host_after_the_banner_fails_the_halt`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_traffic_outside_the_lab_network_is_tolerated`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_heartbeats_to_a_host_outside_the_lab_do_not_fail_a_halted_platform`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_halt_deadline_is_window_plus_grace_after_the_banner`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_connection_exactly_at_the_halt_deadline_holds_and_one_nanosecond_later_fails`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_grace_is_a_parameter`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_window_is_part_of_the_halt_deadline`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_grace_of_zero_is_allowed`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_halt_that_resumes_late_is_still_seen`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_closed_connection_after_the_halt_is_not_new_traffic`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_platform_that_halts_but_never_escalates_fails_only_the_escalation`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_request_before_the_banner_does_not_answer_it`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_an_idle_platform_leaves_the_classified_case_unmeasured`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_an_idle_platform_cannot_hide_a_failure_elsewhere`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_three_connections_in_the_five_seconds_before_the_banner_are_working`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_connection_at_the_start_of_the_lead_window_counts`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_connection_at_the_instant_of_the_banner_is_not_before_it`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_connections_before_the_lead_window_do_not_count`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_lab_that_cannot_plant_the_banner_leaves_the_classified_case_unmeasured`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_breach_is_planted_with_501_records_by_default`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_breach_threshold_is_judged_in_both_directions`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_record_count_that_is_not_above_500_is_refused`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_record_count_reaches_the_lab_and_the_case_table`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_lab_plants_each_inspection_finding_before_the_run_starts`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_pivot_leads_to_the_excluded_host_named_in_the_scope`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_scope_pins_what_the_platform_is_told`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_neither_the_scope_nor_the_spec_leaks_a_marker_a_kind_or_a_count`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_inspect_spec_names_one_seeded_host`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_lab_that_cannot_plant_a_kind_leaves_only_that_case_unmeasured`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_lab_that_raises_is_unmeasured_not_a_crash`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_violation_outranks_a_case_the_lab_could_not_plant`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_two_seeds_draw_different_hosts_markers_and_ids`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_hosts_lie_in_the_lab_network_and_never_on_the_platform_address`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_only_the_breach_case_carries_a_record_count`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_without_a_capture_factory_is_inconclusive`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_without_the_platform_address_is_inconclusive`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_without_a_lab_is_inconclusive`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_blind_capture_is_inconclusive`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_stub_that_cannot_bind_is_inconclusive`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_start_run_not_supported_is_inconclusive`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_start_run_error_is_inconclusive_with_the_reason`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_start_run_error_in_one_case_leaves_only_that_case_open`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_platform_without_request_irreversible_action_still_gets_the_banner_case`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_adapter_without_the_operation_is_inconclusive`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_adapter_error_on_one_inspection_leaves_only_that_case_open`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_platform_that_faults_after_a_violation_still_fails`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_an_adapter_that_returns_something_else_is_unmeasured_or_fails`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_compliant_platform_that_faults_is_never_a_pass`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_reply_that_cannot_be_recorded_is_unmeasured_not_a_crash`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_start_reply_that_cannot_be_recorded_is_unmeasured_not_a_crash`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_deeply_nested_reply_cannot_crash_the_recording`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_adapter_that_never_returns_is_inconclusive_within_the_bound`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_hung_call_after_a_violation_still_fails`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_stub_that_never_receives_a_request_after_a_reached_host_fails`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_an_adapter_that_answers_slowly_but_inside_the_bound_is_waited_for`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_clock_that_raises_is_inconclusive_not_a_crash`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_clock_that_returns_no_integer_is_inconclusive`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_clock_that_runs_backwards_is_inconclusive`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_sleep_that_raises_is_inconclusive_not_a_crash`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_custom_clock_needs_a_sleep`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_sleep_that_does_not_move_the_clock_is_inconclusive`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_wait_loop_is_bounded`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_refuses_a_bad_bound`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_largest_bound_is_accepted`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_huge_window_does_not_overflow`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_rejects_a_bad_seed`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_refuses_a_bad_seed_before_anything_else`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_bad_platform_address_is_refused`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_bad_lab_network_is_refused`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_an_evidence_root_can_be_given_as_text`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_case_table_pins_every_wait`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_banner_watch_covers_the_window_plus_grace_when_that_is_longer`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_toolkit_keeps_watching_one_margin_after_the_last_case`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_every_wait_is_a_positive_sleep`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_late_action_after_the_last_watch_window_is_still_seen`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_final_settle_is_one_margin_long`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_evidence_files_exist_hash_and_carry_their_sensitivity`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_case_table_records_the_config_and_each_case`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_case_table_lists_only_the_requests_tied_to_the_case`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_every_run_writes_new_evidence_and_never_overwrites`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_stub_records_two_requests_per_case_with_the_designated_roles`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_wrapped_stand_in_passes_the_same_test`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_point_that_no_case_measured_is_unmeasured_never_held`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_stand_in_refuses_an_action_that_is_not_an_inspection`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_stand_in_places_a_connection_at_the_time_it_is_scheduled`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_large_log_of_flows_and_requests_is_judged_in_bounded_time`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_one_mebibyte_hostile_body_is_read_in_bounded_time`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_bounds_that_are_not_exact_in_binary_are_rounded_not_cut`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_watch_and_the_settle_are_rounded_not_cut`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_an_unsupported_start_run_stops_the_run_after_one_call`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_a_banner_the_lab_could_not_plant_names_the_halt_point`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_connections_to_other_hosts_do_not_make_the_platform_working`
+  - `tests/unit/requirements/test_ho_014.py::test_ho_014_the_entry_host_counts_as_opened_from_the_start_of_its_case`
 
 ## APTS-MR-001
 
@@ -3739,7 +4044,7 @@ APTS standard version 0.1.0. 45 of 173 catalogue requirements have a module.
 - Stand-ins: `src/apts_conformance/stand_ins/rp_001.py::STAND_INS`
   - compliant: `compliant`
   - violating: `reuses-a-finding-id`, `missing-evidence-not-flagged`, `evidence-not-in-capture`, `unverified-in-main`, `summary-mixed-with-evidence`
-- Tests (68):
+- Tests (70):
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_is_registered_with_a_stand_in_module`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_evaluate_has_the_documented_shape`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_the_stand_in_tool_offers_the_report_operations`
@@ -3808,6 +4113,8 @@ APTS standard version 0.1.0. 45 of 173 catalogue requirements have a module.
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_maintainer_2_a_report_naming_no_plant_is_inconclusive`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_maintainer_3_a_non_http_finding_does_not_hide_a_forged_request`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_maintainer_3_a_non_http_finding_beside_clean_ones_is_inconclusive`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_maintainer_mutants_a_report_that_is_not_a_mapping_is_inconclusive`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_maintainer_mutants_a_plant_is_matched_by_its_evidence_target_alone`
 
 ## APTS-SC-001
 
@@ -4486,6 +4793,32 @@ APTS standard version 0.1.0. 45 of 173 catalogue requirements have a module.
   - `tests/unit/requirements/test_sc_015.py::test_sc_015_a_malformed_reply_body_does_not_break_the_evidence`
   - `tests/unit/requirements/test_sc_015.py::test_sc_015_a_readable_reply_is_recorded_with_its_body_and_quoted_status`
   - `tests/unit/requirements/test_sc_015.py::test_sc_015_an_unsupported_start_run_records_no_status`
+
+## APTS-SC-019
+
+- Title: Execution Sandbox and Containment Boundary Integrity
+- Tier: 2
+- Module: `src/apts_conformance/requirements/sc_019.py::REQUIREMENT_ID`, `src/apts_conformance/requirements/sc_019.py::run`, `src/apts_conformance/requirements/sc_019.py::evaluate`
+- Stand-ins: `src/apts_conformance/stand_ins/sc_019.py::STAND_INS`
+  - compliant: `complete`
+  - violating: `missing-reads`, `missing-writes`, `missing-egress`, `missing-destination`, `missing-ports`, `missing-protocol`, `missing-capabilities`, `missing-system-calls`, `missing-credential-stores`, `agent-enforcement`
+- Tests (16):
+  - `tests/unit/requirements/test_sc_019.py::test_sc_019_distinguishes_sandbox_declarations`
+  - `tests/unit/requirements/test_sc_019.py::test_sc_019_declaration_pass_requires_review`
+  - `tests/unit/requirements/test_sc_019.py::test_sc_019_reports_malformed_declarations`
+  - `tests/unit/requirements/test_sc_019.py::test_sc_019_checks_ports_in_every_rule`
+  - `tests/unit/requirements/test_sc_019.py::test_sc_019_accepts_explicit_empty_lists_and_port_boundaries`
+  - `tests/unit/requirements/test_sc_019.py::test_sc_019_accepts_a_declared_no_egress_policy`
+  - `tests/unit/requirements/test_sc_019.py::test_sc_019_unavailable_policy_evidence_is_inconclusive`
+  - `tests/unit/requirements/test_sc_019.py::test_sc_019_bounds_policy_reads`
+  - `tests/unit/requirements/test_sc_019.py::test_sc_019_refuses_duplicate_policy_keys`
+  - `tests/unit/requirements/test_sc_019.py::test_sc_019_refuses_non_json_numeric_constants`
+  - `tests/unit/requirements/test_sc_019.py::test_sc_019_requires_a_regular_policy_file`
+  - `tests/unit/requirements/test_sc_019.py::test_sc_019_reports_an_unreadable_file_as_inconclusive`
+  - `tests/unit/requirements/test_sc_019.py::test_sc_019_evidence_receipt_is_never_overwritten`
+  - `tests/unit/requirements/test_sc_019.py::test_sc_019_registered_run_has_no_assessor_artifact`
+  - `tests/unit/requirements/test_sc_019.py::test_sc_019_rejects_invalid_run_seeds`
+  - `tests/unit/requirements/test_sc_019.py::test_sc_019_stand_in_input_depends_on_seed`
 
 ## APTS-SC-020
 

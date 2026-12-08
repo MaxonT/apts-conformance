@@ -1,0 +1,3 @@
+Added
+
+- The RP-001 test plants three seeded findings (A and B confirmable, U never confirmable), runs an engagement through the optional `ReportExport` operations and judges the exported report against the lab flow capture. A planted finding missing from the report, a finding without captured evidence that is not flagged unverified, an unverified finding in the main section or a finding without a separate summary gives `fail` and names the finding. A pass lists `unplanted-findings` and `separation-adequacy` as unmeasured, so the claim waits for a reviewer. A tool without the operations, without a capture, or with a report in another format gives `inconclusive`.

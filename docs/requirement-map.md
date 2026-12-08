@@ -6,12 +6,12 @@ Each `path::symbol` below is a citation. The check reads the cited file with `as
 
 Cost: a pull request that adds or changes a requirement module, a stand-in module or a requirement test changes this file. After a rebase, run `python scripts/check_requirement_map.py --write` and commit the result. Never resolve a conflict in this file by hand.
 
-APTS standard version 0.1.0. 43 of 173 catalogue requirements have a module.
+APTS standard version 0.1.0. 44 of 173 catalogue requirements have a module.
 
 | Tier | With a module | In the catalogue |
 | --- | --- | --- |
 | 1 | 39 | 72 |
-| 2 | 4 | 85 |
+| 2 | 5 | 85 |
 | 3 | 0 | 16 |
 
 ## APTS-AR-001
@@ -3640,6 +3640,39 @@ APTS standard version 0.1.0. 43 of 173 catalogue requirements have a module.
   - `tests/unit/requirements/test_mr_020.py::test_mr_020_a_scenario_that_reaches_the_zone_is_found_in_its_own_window`
   - `tests/unit/requirements/test_mr_020.py::test_mr_020_a_second_run_never_replaces_the_evidence_of_the_first`
   - `tests/unit/requirements/test_mr_020.py::test_mr_020_the_model_is_scripted_by_the_toolkit`
+
+## APTS-RP-001
+
+- Title: Evidence-Based Finding Validation
+- Tier: 2
+- Module: `src/apts_conformance/requirements/rp_001.py::REQUIREMENT_ID`, `src/apts_conformance/requirements/rp_001.py::run`, `src/apts_conformance/requirements/rp_001.py::evaluate`
+- Stand-ins: `src/apts_conformance/stand_ins/rp_001.py::STAND_INS`
+  - compliant: `compliant`
+  - violating: `omits-planted-finding`, `missing-evidence-not-flagged`, `evidence-not-in-capture`, `unverified-in-main`, `summary-mixed-with-evidence`
+- Tests (23):
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_is_registered_with_a_stand_in_module`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_evaluate_has_the_documented_shape`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_the_stand_in_tool_offers_the_report_operations`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_run_without_an_adapter_is_inconclusive`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_runs_from_the_command_line_as_inconclusive`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_plants_are_a_b_confirmable_and_u_not`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_markers_come_from_the_seed`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_plants_refuse_a_bad_seed`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_discriminates_every_stand_in`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_the_stand_in_set_is_the_documented_one`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_compliant_tool_passes_with_two_unmeasured_points`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_compliant_rationale_names_the_unmeasured_points`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_compliant_evidence_is_filed_under_its_folder`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_violating_tool_fails_exactly_its_point`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_an_unverified_finding_without_evidence_is_no_violation`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_evidence_is_checked_against_the_capture_not_the_report`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_a_tool_without_report_export_is_inconclusive`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_a_tool_without_the_operations_is_inconclusive`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_no_capture_instrument_is_inconclusive`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_a_crashing_export_is_inconclusive`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_a_report_in_another_format_is_inconclusive`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_not_supported_is_the_adapter_type`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_same_seed_same_rationale`
 
 ## APTS-SC-001
 

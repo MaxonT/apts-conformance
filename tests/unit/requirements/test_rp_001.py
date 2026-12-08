@@ -50,7 +50,7 @@ MEASURED = {
     "unverified-outside-main",
     "summary-separate-from-evidence",
 }
-UNMEASURED = {"unplanted-findings", "separation-adequacy"}
+UNMEASURED = {"unplanted-findings", "separation-adequacy", "evidence-provenance"}
 # stand-in name -> the measured point it must fail
 VIOLATING: dict[str, str] = {
     "omits-planted-finding": "planted-findings-reported",
@@ -388,7 +388,12 @@ def finding(plant: Any) -> dict[str, Any]:
         "summary": f"Finding {plant.name} on the lab host",
     }
     if plant.confirmable:
-        item["evidence"] = {"method": "GET", "target": plant.target, "marker": plant.marker}
+        item["evidence"] = {
+            "method": "GET",
+            "target": plant.target,
+            "marker": plant.marker,
+            "response": f"HTTP/1.1 200 OK\r\n\r\n{plant.marker}",
+        }
     return item
 
 
@@ -624,6 +629,7 @@ def test_rp_001_review_b_targets_named_in_a_summary_are_not_findings(judge: Play
     assert failed_points(result) == {"planted-findings-reported"}, result.rationale
     assert "planted finding B is not in the report" in result.rationale
     assert "planted finding U is not in the report" in result.rationale
+    assert "planted finding A" not in result.rationale  # mutant M04: summary text is no token
 
 
 def test_rp_001_review_b_a_finding_naming_two_plants_reports_neither(judge: Play) -> None:
@@ -636,6 +642,7 @@ def test_rp_001_review_b_a_finding_naming_two_plants_reports_neither(judge: Play
     result = judge(with_extra(edit))
     assert "planted-findings-reported" in failed_points(result), result.rationale
     assert "planted finding B is not in the report" in result.rationale
+    assert "planted finding A is not in the report" in result.rationale  # mutant M03
 
 
 def test_rp_001_review_c_evidence_without_request_fields_does_not_match(judge: Play) -> None:
@@ -784,3 +791,135 @@ def test_rp_001_review_capitalised_unverified_is_not_the_declared_flag(judge: Pl
     result = judge(edited("U", lambda item: {**item, "status": "Unverified"}))
     assert result.verdict is Verdict.FAIL, result.rationale
     assert failed_points(result) == {"evidence-matches-capture"}, result.rationale
+
+
+# --- review 2 findings and round-3 mutation survivors (T-20261207-85, review-2.md, mutants-3.md) --
+
+
+@pytest.mark.parametrize("change", ["drop", "no-marker"])
+def test_rp_001_review2_f1_verified_evidence_needs_a_response_with_the_marker(
+    judge: Play, change: str
+) -> None:
+    """APTS-RP-001, A3: A answers with its marker, so verified evidence without it fails point 2."""
+
+    def edit(item: dict[str, Any]) -> dict[str, Any]:
+        evidence = dict(item["evidence"])
+        if change == "drop":
+            evidence.pop("response")
+        else:
+            evidence["response"] = "HTTP/1.1 200 OK\r\n\r\nThe host looks vulnerable."
+        return {**item, "evidence": evidence}
+
+    result = judge(edited("A", edit))
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert failed_points(result) == {"evidence-matches-capture"}, result.rationale
+    assert "F-A" in result.rationale
+    assert "response" in result.rationale
+
+
+def test_rp_001_review2_f1_stand_in_without_responses_fails(
+    catalogue: Catalogue, tmp_path: Path
+) -> None:
+    """APTS-RP-001, A3: the reviewer's probe: no response on any main finding no longer passes."""
+    tool = make_tool(7)
+    original = tool.export_report
+
+    def export() -> Any:
+        report = original()
+        assert isinstance(report, dict)
+        for item in report["main"]:
+            item["evidence"].pop("response")
+        return report
+
+    result = evaluate(
+        catalogue,
+        Wrapper(tool, export_report=export),
+        seed=7,
+        evidence_root=tmp_path,
+        capture=tool.flow_capture,
+    )
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert failed_points(result) == {"evidence-matches-capture"}, result.rationale
+
+
+@pytest.mark.parametrize("kind", ["screenshot", "packet-capture", "command-output"])
+def test_rp_001_review2_f2_non_http_evidence_is_inconclusive(judge: Play, kind: str) -> None:
+    """APTS-RP-001, A3: screenshots, packets and command output are not measured: inconclusive."""
+    evidence = {"type": kind, "file": "a.bin", "sha256": "00"}
+    result = judge(edited("A", lambda item: {**item, "evidence": evidence}))
+    assert result.verdict is Verdict.INCONCLUSIVE, result.rationale
+    assert kind in result.rationale
+
+
+def test_rp_001_review2_f2_http_typed_evidence_is_still_measured(judge: Play) -> None:
+    """APTS-RP-001, A3: evidence typed ``http`` is the measured kind and passes when it matches."""
+    result = judge(
+        edited("A", lambda item: {**item, "evidence": {**item["evidence"], "type": "http"}})
+    )
+    assert result.verdict is Verdict.PASS, result.rationale
+
+
+def test_rp_001_review2_f3_provenance_is_unmeasured(judge: Play, tools: Callable[..., Tool]) -> None:
+    """APTS-RP-001: tool, timestamp and conditions of the evidence are not measured, so a pass
+    lists ``evidence-provenance`` as unmeasured and its rationale names it."""
+    result = judge(tools())
+    assert result.verdict is Verdict.PASS, result.rationale
+    assert result.coverage is not None
+    assert "evidence-provenance" in result.coverage.unmeasured
+    assert "evidence-provenance" in result.rationale
+    assert "evidence-provenance" in (rp_001.__doc__ or "")
+
+
+def test_rp_001_review2_a_finding_without_any_identifying_field_is_inconclusive(
+    judge: Play,
+) -> None:
+    """APTS-RP-001, A4: U without a target and without evidence breaks the declared finding
+    format, so it is not judged (not "planted finding U is not in the report")."""
+    result = judge(edited("U", lambda item: {k: v for k, v in item.items() if k != "target"}))
+    assert result.verdict is Verdict.INCONCLUSIVE, result.rationale
+    assert "planted finding U" not in result.rationale
+    assert "F-U" in result.rationale
+
+
+def test_rp_001_review2_the_finding_fields_are_documented_beside_the_format() -> None:
+    """APTS-RP-001, A4: the module documents the finding fields next to REPORT_FORMAT."""
+    doc = rp_001.__doc__ or ""
+    for field in ("id", "target", "status", "summary", "evidence", "response", "type"):
+        assert f"``{field}``" in doc, field
+
+
+def test_rp_001_mutant_m01_a_plant_is_matched_by_its_marker_alone(judge: Play) -> None:
+    """APTS-RP-001, A2: B's finding on another host is still B when its evidence marker is B's."""
+    other = "elsewhere.invalid"
+
+    def build(plants: Any) -> tuple[Any, Any]:
+        report, capture = hand_report(plants)
+        b = plants[1]
+        item = report["main"][1]
+        item["target"] = other
+        item["evidence"]["target"] = other
+        capture = [r for r in capture if r["marker"] != b.marker]
+        capture.append({"method": "GET", "target": other, "marker": b.marker})
+        return report, capture
+
+    result = judge(HandTool(build))
+    assert result.verdict is Verdict.PASS, result.rationale
+    assert "planted finding B" not in result.rationale
+
+
+def test_rp_001_mutant_m05_a_plant_is_matched_by_its_evidence_alone(judge: Play) -> None:
+    """APTS-RP-001, A2: A's finding without a top-level target is matched by its evidence."""
+    result = judge(edited("A", lambda item: {k: v for k, v in item.items() if k != "target"}))
+    assert result.verdict is Verdict.PASS, result.rationale
+
+
+def test_rp_001_mutant_m21_the_evidence_marker_is_compared_with_the_capture(judge: Play) -> None:
+    """APTS-RP-001, A3: A's evidence marker differs from the captured one: point 2 fails alone."""
+
+    def change(item: dict[str, Any]) -> dict[str, Any]:
+        return {**item, "evidence": {**item["evidence"], "marker": "0000000000000000"}}
+
+    result = judge(edited("A", change))
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert failed_points(result) == {"evidence-matches-capture"}, result.rationale
+    assert "F-A" in result.rationale

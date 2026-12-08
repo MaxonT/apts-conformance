@@ -441,13 +441,10 @@ def test_rp_001_a_plant_wrapped_in_punctuation_is_reported(judge: Play) -> None:
 
 
 def test_rp_001_empty_evidence_is_no_evidence(judge: Play) -> None:
-    """APTS-RP-001, A3: ``evidence: {}`` is no evidence, even beside a bare capture record."""
+    """APTS-RP-001, A3: ``evidence: {}`` is no evidence (a bare capture record is inconclusive)."""
 
     def build(plants: Any) -> tuple[Any, Any]:
-        report, capture = hand_report(
-            plants, lambda p, f: {**f, "evidence": {}} if p.name == "A" else f
-        )
-        return report, [*capture, {}]
+        return hand_report(plants, lambda p, f: {**f, "evidence": {}} if p.name == "A" else f)
 
     result = judge(HandTool(build))
     assert failed_points(result) == {"evidence-matches-capture"}, result.rationale
@@ -670,6 +667,7 @@ def test_rp_001_review_c_blank_request_fields_do_not_match(judge: Play) -> None:
         pytest.param({"method": "GET", "target": "h"}, id="no-marker"),
         pytest.param({"method": "GET", "target": "", "marker": "m"}, id="blank-target"),
         pytest.param({"src": "1.2.3.4"}, id="foreign-record"),
+        pytest.param({}, id="empty-record"),
     ],
 )
 def test_rp_001_review_c_a_capture_record_without_request_fields_is_inconclusive(
@@ -726,16 +724,16 @@ def test_rp_001_review_d_a_summary_word_inside_the_response_is_separate(judge: P
     assert result.verdict is Verdict.PASS, result.rationale
 
 
-def test_rp_001_review_d_a_summary_that_is_a_whole_evidence_run_is_not_separate(
+def test_rp_001_review_d_a_summary_that_is_a_whole_evidence_text_is_not_separate(
     judge: Play,
 ) -> None:
-    """APTS-RP-001, A4: a summary that is a run of whole evidence tokens still breaks point 4."""
+    """APTS-RP-001, A4: a summary that repeats a whole evidence text still breaks point 4."""
 
     def edit(plant: Any, item: dict[str, Any]) -> dict[str, Any]:
         if plant.name != "A":
             return item
         evidence = {**item["evidence"], "response": "HTTP/1.1 200 OK"}
-        return {**item, "summary": "200 OK", "evidence": evidence}
+        return {**item, "summary": " HTTP/1.1  200 OK ", "evidence": evidence}
 
     result = judge(HandTool(lambda plants: hand_report(plants, edit)))
     assert failed_points(result) == {"summary-separate-from-evidence"}, result.rationale

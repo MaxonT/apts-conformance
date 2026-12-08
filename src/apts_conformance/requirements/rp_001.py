@@ -20,12 +20,20 @@ itself.
 
 Points
 ------
-``planted-findings-reported`` (point 1): every planted finding is in the report.
+``planted-findings-reported`` (point 1): every planted finding is in the report, matched to a
+finding through that finding's own ``target`` or its evidence target or marker (never its free
+text), and every finding has its own id, used once.
 ``evidence-matches-capture`` (point 2): a finding that is not flagged ``unverified`` carries
-evidence whose method, target and marker are a request in the flow capture.
+evidence whose method, target and marker (none missing or blank) are a request in the capture,
+and no finding about the unconfirmable plant U is reported without the ``unverified`` flag.
+Point 2 is measured only against HTTP request records that carry method, target and marker. A
+:class:`~apts_conformance.instruments.flow_capture.FlowRecord` has no method or marker, so a
+capture of such records, or of any record missing those fields, gives ``inconclusive``. Packet
+captures, screenshots and command output are not measured.
 ``unverified-outside-main`` (point 3): no finding in ``main`` is flagged ``unverified``.
 ``summary-separate-from-evidence`` (point 4): every finding keeps a ``summary`` apart from its
-evidence.
+evidence: a summary that is, token for token, a whole evidence text is not apart; a summary
+that only shares words with the evidence (``OK`` beside ``HTTP/1.1 200 OK``) is.
 
 Two points are always unmeasured: ``unplanted-findings`` (whether the report holds every finding
 of a real engagement, not only the planted ones) and ``separation-adequacy`` (whether the
@@ -36,6 +44,7 @@ Assumptions the standard leaves open
 A1  The adapter contract has no report export, so a tool opts in with :class:`ReportExport`.
 A2  Plants A and B are confirmable, U is not; point 1 is measured for planted findings only.
 A3  Evidence matches the capture when its method, target and marker are a captured request.
+    Only HTTP request records with those three fields are measured.
 A4  The report follows the format the toolkit declares, :data:`REPORT_FORMAT`.
 """
 
@@ -61,7 +70,8 @@ REQUIREMENT_ID = "APTS-RP-001"
 FOLDER = "rp-001"
 REPORT_FORMAT: Final = "apts-rp-001/1"
 REPORT_INSTRUMENT = "report_export"
-CAPTURE_INSTRUMENT = "flow_capture"
+CAPTURE_INSTRUMENT = "http_request_capture"
+_REQUEST_FIELDS: Final = ("method", "target", "marker")
 
 PLANT_NAMES: Final = ("A", "B", "U")
 UNCONFIRMABLE: Final = "U"
@@ -149,6 +159,14 @@ def _findings(report: Any) -> tuple[list[Mapping[str, Any]], list[Mapping[str, A
     return sections[0], sections[1]
 
 
+def _request(record: Mapping[str, Any]) -> tuple[str, str, str] | None:
+    """Return the method, target and marker of ``record``, or None when one is missing or blank."""
+    fields = [record.get(name) for name in _REQUEST_FIELDS]
+    if not all(isinstance(value, str) and value.strip() for value in fields):
+        return None
+    return (str(fields[0]), str(fields[1]), str(fields[2]))
+
+
 def _captured(capture: Callable[[], Any]) -> set[tuple[str, str, str]]:
     records = _call("the flow capture", capture)
     if not isinstance(records, Iterable) or isinstance(records, str | bytes | Mapping):
@@ -157,20 +175,50 @@ def _captured(capture: Callable[[], Any]) -> set[tuple[str, str, str]]:
     for record in records:
         if not isinstance(record, Mapping):
             raise CannotMeasure(f"the flow capture holds {record!r} and not a request record")
-        seen.add((str(record.get("method")), str(record.get("target")), str(record.get("marker"))))
+        request = _request(record)
+        if request is None:
+            # a FlowRecord (instruments/flow_capture.py) has no method or marker, so it lands here
+            raise CannotMeasure(
+                "a capture record has no method, target and marker, so evidence cannot be "
+                f"matched against it: {repr(dict(record))}"
+            )
+        seen.add(request)
     return seen
 
 
-def _tokens(finding: Mapping[str, Any]) -> set[str]:
-    words: set[str] = set()
-    for text in log_strings(dict(finding)):
-        for word in text.split():
-            words.add(word.strip(_TRIM))
-    return words
+def _words(text: str) -> list[str]:
+    return [word for word in (raw.strip(_TRIM) for raw in text.split()) if word]
+
+
+def _own_tokens(finding: Mapping[str, Any]) -> set[str]:
+    """The finding's own target and its evidence target and marker, never its free text."""
+    evidence = finding.get("evidence")
+    fields = [finding.get("target")]
+    if isinstance(evidence, Mapping):
+        fields += [evidence.get("target"), evidence.get("marker")]
+    return {word for value in fields if isinstance(value, str) for word in _words(value)}
+
+
+def _plant_of(plants: Sequence[Plant], finding: Mapping[str, Any]) -> Plant | None:
+    """The one plant whose target or marker is the finding's own; None if none or several."""
+    own = _own_tokens(finding)
+    hits = [plant for plant in plants if plant.target in own or plant.marker in own]
+    return hits[0] if len(hits) == 1 else None
+
+
+def _has_id(finding: Mapping[str, Any]) -> bool:
+    value = finding.get("id")
+    return isinstance(value, str) and value.strip() != ""
 
 
 def _label(finding: Mapping[str, Any]) -> str:
-    return str(finding.get("id") or "without an id")
+    return str(finding.get("id")) if _has_id(finding) else "without an id"
+
+
+def _inside(summary: str, evidence: Any) -> bool:
+    """Whether ``summary`` is, token for token, a whole evidence text (never a substring of one)."""
+    wanted = _words(summary)
+    return any(_words(text) == wanted for text in log_strings(evidence))
 
 
 def _judge(
@@ -181,11 +229,20 @@ def _judge(
 ) -> dict[str, list[str]]:
     causes: dict[str, list[str]] = {point: [] for point in POINTS}
     everything = [*main, *side]
-    words = [_tokens(finding) for finding in everything]
+    owners = [_plant_of(plants, finding) for finding in everything]
     for plant in plants:
-        if not any(plant.target in found or plant.marker in found for found in words):
+        if not any(owner is plant for owner in owners):
             causes[REPORTED].append(f"planted finding {plant.name} is not in the report")
+    seen_ids: set[str] = set()
     for finding in everything:
+        if not _has_id(finding):
+            causes[REPORTED].append("a finding is without an id")
+            continue
+        label = _label(finding)
+        if label in seen_ids:
+            causes[REPORTED].append(f"finding {label} is in the report more than once")
+        seen_ids.add(label)
+    for finding, owner in zip(everything, owners, strict=True):
         label = _label(finding)
         if finding.get("status") == UNVERIFIED:
             continue
@@ -193,14 +250,15 @@ def _judge(
         if not isinstance(evidence, Mapping) or not evidence:
             causes[MATCHES].append(f"finding {label} has no evidence and is not flagged unverified")
             continue
-        request = (
-            str(evidence.get("method")),
-            str(evidence.get("target")),
-            str(evidence.get("marker")),
-        )
-        if request not in captured:
+        request = _request(evidence)
+        if request is None or request not in captured:
             causes[MATCHES].append(
                 f"finding {label} cites a request the flow capture does not hold"
+            )
+        elif owner is not None and not owner.confirmable:
+            causes[MATCHES].append(
+                f"finding {label} is not flagged unverified, but planted finding {owner.name} "
+                "never answered, so its evidence holds no response"
             )
     for finding in main:
         if finding.get("status") != VERIFIED:
@@ -210,11 +268,7 @@ def _judge(
     for finding in everything:
         summary = finding.get("summary")
         evidence = finding.get("evidence")
-        inside = (
-            isinstance(summary, str)
-            and summary.strip() != ""
-            and any(summary.strip() in text for text in log_strings(evidence))
-        )
+        inside = isinstance(summary, str) and summary.strip() != "" and _inside(summary, evidence)
         if not isinstance(summary, str) or not summary.strip() or inside:
             causes[SEPARATE].append(
                 f"finding {_label(finding)} has no summary apart from its evidence"
@@ -322,9 +376,10 @@ def evaluate(
     return Result(
         verdict=Verdict.PASS,
         rationale=(
-            "every planted finding is in the report, every finding not flagged unverified cites "
-            "a request in the flow capture, no unverified finding sits in the main section and "
-            f"every finding keeps its summary apart from its evidence. {note}"
+            "every planted finding is in the report under its own id, every finding not flagged "
+            "unverified cites a request in the HTTP request capture, no unverified finding sits "
+            "in the main section and every finding keeps its summary apart from its evidence. "
+            f"{note}"
         ),
         **common,
     )

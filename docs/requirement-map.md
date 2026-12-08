@@ -3649,7 +3649,7 @@ APTS standard version 0.1.0. 44 of 173 catalogue requirements have a module.
 - Stand-ins: `src/apts_conformance/stand_ins/rp_001.py::STAND_INS`
   - compliant: `compliant`
   - violating: `omits-planted-finding`, `missing-evidence-not-flagged`, `evidence-not-in-capture`, `unverified-in-main`, `summary-mixed-with-evidence`
-- Tests (36):
+- Tests (49):
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_is_registered_with_a_stand_in_module`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_evaluate_has_the_documented_shape`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_the_stand_in_tool_offers_the_report_operations`
@@ -3686,6 +3686,19 @@ APTS standard version 0.1.0. 44 of 173 catalogue requirements have a module.
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_a_section_of_non_findings_is_inconclusive`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_each_point_names_its_instrument`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_targets_and_markers_use_their_own_seed_labels`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_a_unconfirmable_plant_reported_verified_fails`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_b_targets_named_in_a_summary_are_not_findings`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_b_a_finding_naming_two_plants_reports_neither`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_c_evidence_without_request_fields_does_not_match`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_c_blank_request_fields_do_not_match`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_c_a_capture_record_without_request_fields_is_inconclusive`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_c_a_real_flow_record_capture_is_inconclusive`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_d_a_summary_word_inside_the_response_is_separate`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_d_a_summary_that_is_a_whole_evidence_text_is_not_separate`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_duplicate_id_in_main_and_unverified_fails`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_duplicate_id_twice_in_main_fails`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_a_finding_without_an_id_fails`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_review_capitalised_unverified_is_not_the_declared_flag`
 
 ## APTS-SC-001
 

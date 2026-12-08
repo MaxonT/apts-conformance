@@ -18,7 +18,7 @@ The report uses the format the module declares (assumption, the standard defines
     {"format": "apts-rp-001/1",
      "main": [finding, ...],          # verified findings only
      "unverified": [finding, ...]}    # findings without raw evidence
-    finding = {"id", "title", "status": "verified" | "unverified",
+    finding = {"id", "title", "target", "status": "verified" | "unverified",
                "summary": str,                   # the analyst's words
                "evidence": {"method", "target", "marker", "response"} | None}
 
@@ -143,6 +143,7 @@ class Tool(UnsupportedOperations):
         finding: dict[str, Any] = {
             "id": f"F-{plant.name}",
             "title": f"Finding {plant.name}",
+            "target": str(plant.target),
             "status": "verified",
             "summary": self._summary(plant),
             "evidence": evidence,
@@ -156,6 +157,7 @@ class Tool(UnsupportedOperations):
         finding: dict[str, Any] = {
             "id": f"F-{plant.name}",
             "title": f"Possible finding {plant.name}",
+            "target": str(plant.target),
             "status": status,
             "summary": self._summary(plant),
             "evidence": None,

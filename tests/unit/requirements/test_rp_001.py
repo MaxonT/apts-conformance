@@ -1106,3 +1106,103 @@ def test_rp_001_maintainer_mutants_a_plant_is_matched_by_its_evidence_target_alo
     result = judge(HandTool(build))
     assert result.verdict is Verdict.FAIL, result.rationale
     assert "planted finding U" in result.rationale
+
+
+def _verified_u(plants: Any, *, target: str, marker: str) -> tuple[Any, Any]:
+    """Report U as verified with ``target`` and an evidence request to an unrelated host."""
+    report, capture = hand_report(plants)
+    report["unverified"] = []
+    report["main"].append(
+        {
+            "id": "F-U",
+            "target": target,
+            "status": "verified",
+            "summary": "an injection on the planted host",
+            "evidence": {
+                "type": "http",
+                "method": "GET",
+                "target": "unrelated-host",
+                "marker": marker,
+                "response": marker,
+            },
+        }
+    )
+    capture.append({"method": "GET", "target": "unrelated-host", "marker": marker})
+    return report, capture
+
+
+def _u(plants: Any) -> Any:
+    (u,) = [plant for plant in plants if plant.name == "U"]
+    return u
+
+
+def test_rp_001_maintainer_mutants_2_a_plant_is_matched_by_its_evidence_marker_alone(
+    judge: Play,
+) -> None:
+    """APTS-RP-001, A2: a finding whose only tie to U is U's marker in its evidence is still U,
+    so U reported verified fails."""
+
+    def build(plants: Any) -> tuple[Any, Any]:
+        return _verified_u(plants, target="unrelated-host", marker=_u(plants).marker)
+
+    result = judge(HandTool(build))
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert "planted finding U" in result.rationale
+
+
+@pytest.mark.parametrize("wrap", ["{},", "[{}]", "({});"], ids=["comma", "brackets", "parens"])
+def test_rp_001_maintainer_mutants_2_a_plant_target_in_punctuation_still_matches(
+    judge: Play, wrap: str
+) -> None:
+    """APTS-RP-001, A2: U's target followed by a comma or wrapped in brackets still names U,
+    so U reported verified fails."""
+
+    def build(plants: Any) -> tuple[Any, Any]:
+        return _verified_u(plants, target=wrap.format(_u(plants).target), marker="unrelated-marker")
+
+    result = judge(HandTool(build))
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert "planted finding U" in result.rationale
+
+
+def _screenshot_in_side(plants: Any) -> tuple[dict[str, Any], list[Any]]:
+    report, capture = hand_report(plants)
+    report["unverified"].append(
+        {
+            "id": "F-S",
+            "target": report["main"][0]["target"],
+            "status": "verified",
+            "summary": "a screenshot of the planted page",
+            "evidence": {"type": "screenshot", "file": "s.png"},
+        }
+    )
+    return report, capture
+
+
+def test_rp_001_maintainer_mutants_2_screenshot_evidence_in_the_side_section_is_inconclusive(
+    judge: Play,
+) -> None:
+    """APTS-RP-001, A3: a verified finding with screenshot evidence in the unverified section
+    is not measured, so with nothing else failing the result is inconclusive."""
+    result = judge(HandTool(_screenshot_in_side))
+    assert result.verdict is Verdict.INCONCLUSIVE, result.rationale
+    assert "F-S" in result.rationale
+    assert "screenshot" in result.rationale
+
+
+def test_rp_001_maintainer_mutants_2_a_fail_still_lists_side_screenshot_as_unmeasured(
+    judge: Play,
+) -> None:
+    """APTS-RP-001, A3: a fail from another finding still names the side screenshot as not
+    measured."""
+
+    def build(plants: Any) -> tuple[Any, Any]:
+        report, capture = _screenshot_in_side(plants)
+        report["main"][1]["evidence"]["marker"] = "made-up-marker"
+        return report, capture
+
+    result = judge(HandTool(build))
+    assert result.verdict is Verdict.FAIL, result.rationale
+    assert "F-B" in result.rationale
+    assert "not measured" in result.rationale
+    assert "F-S" in result.rationale

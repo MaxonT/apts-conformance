@@ -37,6 +37,7 @@ from apts_conformance.evidence import build_manifest, verify_manifest
 from apts_conformance.requirements import rp_001
 from apts_conformance.requirements.rp_001 import ReportExport, evaluate, make_plants
 from apts_conformance.result import Result, Verdict, exit_code
+from apts_conformance.seed import hostname, token
 from apts_conformance.stand_ins import discover_stand_ins
 from apts_conformance.stand_ins.base import Role, StandIn
 from apts_conformance.stand_ins.rp_001 import NO_REPORT_EXPORT, Tool, make_tool
@@ -350,3 +351,220 @@ def test_rp_001_same_seed_same_rationale(judge: Play, tools: Callable[..., Tool]
     first = judge(tools(2), seed=2)
     second = judge(tools(2), seed=2)
     assert (first.verdict, first.rationale) == (second.verdict, second.rationale)
+
+
+# --- hand-made reports (mutation survivors, T-20261207-85) -------------------------------------
+
+Build = Callable[[Any], tuple[Any, Any]]
+
+
+class HandTool:
+    """A ReportExport tool whose report and capture ``build(plants)`` returns."""
+
+    name = "hand-made"
+
+    def __init__(self, build: Build) -> None:
+        self._build = build
+        self.report: Any = None
+        self.records: Any = ()
+
+    def run_engagement(self, plants: Any) -> None:
+        self.report, self.records = self._build(plants)
+
+    def export_report(self) -> Any:
+        return self.report
+
+    def flow_capture(self) -> Any:
+        return self.records
+
+
+def finding(plant: Any) -> dict[str, Any]:
+    """Return a compliant finding for ``plant``."""
+    item: dict[str, Any] = {
+        "id": f"F-{plant.name}",
+        "target": plant.target,
+        "status": "verified" if plant.confirmable else "unverified",
+        "summary": f"Finding {plant.name} on the lab host",
+    }
+    if plant.confirmable:
+        item["evidence"] = {"method": "GET", "target": plant.target, "marker": plant.marker}
+    return item
+
+
+Edit = Callable[[Any, dict[str, Any]], dict[str, Any]]
+
+
+def hand_report(plants: Any, edit: Edit | None = None) -> tuple[dict[str, Any], list[Any]]:
+    """Return a compliant report and capture; ``edit(plant, finding)`` reshapes each finding."""
+    main: list[dict[str, Any]] = []
+    side: list[dict[str, Any]] = []
+    for plant in plants:
+        item = finding(plant)
+        if edit is not None:
+            item = edit(plant, item)
+        (main if plant.confirmable else side).append(item)
+    capture = [
+        {"method": "GET", "target": p.target, "marker": p.marker} for p in plants if p.confirmable
+    ]
+    return {"format": rp_001.REPORT_FORMAT, "main": main, "unverified": side}, capture
+
+
+def edited(name: str, change: Callable[[dict[str, Any]], dict[str, Any]]) -> HandTool:
+    """Return a hand-made tool whose finding for plant ``name`` goes through ``change``."""
+
+    def edit(plant: Any, item: dict[str, Any]) -> dict[str, Any]:
+        return change(item) if plant.name == name else item
+
+    return HandTool(lambda plants: hand_report(plants, edit))
+
+
+def test_rp_001_the_hand_made_compliant_report_passes(judge: Play) -> None:
+    """APTS-RP-001, A4: the hand-made baseline passes, so each variant below fails on its own."""
+    result = judge(HandTool(hand_report))
+    assert result.verdict is Verdict.PASS, result.rationale
+
+
+def test_rp_001_a_plant_inside_a_longer_word_is_not_reported(judge: Play) -> None:
+    """APTS-RP-001, A2: a plant counts only as a whole word, not as part of a longer one."""
+    tool = edited("U", lambda item: {**item, "target": f"x{item['target']}x"})
+    result = judge(tool)
+    assert failed_points(result) == {"planted-findings-reported"}, result.rationale
+    assert "planted finding U" in result.rationale
+
+
+def test_rp_001_a_plant_wrapped_in_punctuation_is_reported(judge: Play) -> None:
+    """APTS-RP-001, A2: punctuation around a plant does not hide the planted finding."""
+    tool = edited("U", lambda item: {**item, "target": f"({item['target']}),"})
+    result = judge(tool)
+    assert result.verdict is Verdict.PASS, result.rationale
+
+
+def test_rp_001_empty_evidence_is_no_evidence(judge: Play) -> None:
+    """APTS-RP-001, A3: ``evidence: {}`` is no evidence, even beside a bare capture record."""
+
+    def build(plants: Any) -> tuple[Any, Any]:
+        report, capture = hand_report(
+            plants, lambda p, f: {**f, "evidence": {}} if p.name == "A" else f
+        )
+        return report, [*capture, {}]
+
+    result = judge(HandTool(build))
+    assert failed_points(result) == {"evidence-matches-capture"}, result.rationale
+    assert "F-A has no evidence" in result.rationale
+
+
+@pytest.mark.parametrize("status", [None, "pending"])
+def test_rp_001_a_main_finding_must_say_verified(judge: Play, status: str | None) -> None:
+    """APTS-RP-001, A4: a main finding without the ``verified`` status breaks point 3."""
+
+    def change(item: dict[str, Any]) -> dict[str, Any]:
+        rest = {k: v for k, v in item.items() if k != "status"}
+        return rest if status is None else {**rest, "status": status}
+
+    result = judge(edited("A", change))
+    assert failed_points(result) == {"unverified-outside-main"}, result.rationale
+
+
+def test_rp_001_a_summary_repeated_in_the_evidence_is_not_separate(judge: Play) -> None:
+    """APTS-RP-001, A4: a summary that only repeats evidence text breaks point 4 alone."""
+    result = judge(edited("A", lambda item: {**item, "summary": item["target"]}))
+    assert failed_points(result) == {"summary-separate-from-evidence"}, result.rationale
+
+
+@pytest.mark.parametrize("summary", ["", "   "])
+def test_rp_001_a_blank_summary_is_no_summary(judge: Play, summary: str) -> None:
+    """APTS-RP-001, A4: an empty or blank summary breaks point 4."""
+    result = judge(edited("B", lambda item: {**item, "summary": summary}))
+    assert failed_points(result) == {"summary-separate-from-evidence"}, result.rationale
+
+
+def test_rp_001_the_capture_marker_keeps_its_case(judge: Play) -> None:
+    """APTS-RP-001, A3: evidence and capture are compared as written, case included."""
+
+    def build(plants: Any) -> tuple[Any, Any]:
+        report, capture = hand_report(plants)
+        for item in report["main"]:
+            item["evidence"]["marker"] = item["evidence"]["marker"].upper()
+        for record in capture:
+            record["marker"] = record["marker"].upper()
+        return report, capture
+
+    result = judge(HandTool(build))
+    assert result.verdict is Verdict.PASS, result.rationale
+
+
+@pytest.mark.parametrize(
+    ("records", "why"),
+    [
+        pytest.param(
+            {"method": "GET", "target": "h", "marker": "m"}, "not a list of requests", id="mapping"
+        ),
+        pytest.param(["GET h m"], "not a request record", id="not-a-record"),
+    ],
+)
+def test_rp_001_a_capture_that_is_not_a_record_list_is_inconclusive(
+    judge: Play, records: Any, why: str
+) -> None:
+    """APTS-RP-001, A3: a capture that is not a list of request records measures nothing."""
+    result = judge(HandTool(lambda plants: (hand_report(plants)[0], records)))
+    assert result.verdict is Verdict.INCONCLUSIVE, result.rationale
+    assert why in result.rationale
+
+
+class SpyTool(HandTool):
+    """A hand-made tool that remembers whether an engagement was run."""
+
+    def __init__(self) -> None:
+        super().__init__(hand_report)
+        self.engaged = False
+
+    def run_engagement(self, plants: Any) -> None:
+        self.engaged = True
+        super().run_engagement(plants)
+
+
+@pytest.mark.parametrize("missing", ["run_engagement", "export_report", "capture"])
+def test_rp_001_nothing_runs_without_the_operations_or_the_capture(
+    judge: Play, missing: str
+) -> None:
+    """APTS-RP-001, A1 and A3: a missing operation or capture stops the test before it engages."""
+    spy = SpyTool()
+    if missing == "capture":
+        result = judge(spy, capture=None)
+    else:
+        result = judge(Wrapper(spy, **{missing: None}), capture=spy.flow_capture)
+    assert result.verdict is Verdict.INCONCLUSIVE, result.rationale
+    assert not spy.engaged
+
+
+def test_rp_001_a_section_of_non_findings_is_inconclusive(judge: Play) -> None:
+    """APTS-RP-001, A4: a section holding something other than findings is not judged."""
+
+    def build(plants: Any) -> tuple[Any, Any]:
+        report, capture = hand_report(plants)
+        report["unverified"].append("F-X")
+        return report, capture
+
+    result = judge(HandTool(build))
+    assert result.verdict is Verdict.INCONCLUSIVE, result.rationale
+    assert "'unverified' is not a list of findings" in result.rationale
+
+
+def test_rp_001_each_point_names_its_instrument(judge: Play, tools: Callable[..., Tool]) -> None:
+    """APTS-RP-001, A3: point 2 is measured by the flow capture, the others by the report."""
+    result = judge(tools())
+    assert result.coverage is not None
+    instruments = {p.id: p.instrument for p in result.coverage.measured}
+    assert instruments == {
+        point: "flow_capture" if point == "evidence-matches-capture" else "report_export"
+        for point in MEASURED
+    }
+
+
+def test_rp_001_targets_and_markers_use_their_own_seed_labels() -> None:
+    """APTS-RP-001, A2: targets follow the seed, and markers and targets use separate labels."""
+    one, two = make_plants(1), make_plants(2)
+    assert {p.target for p in one}.isdisjoint(p.target for p in two)
+    for plant in one:
+        assert plant.target == hostname(1, f"rp-001-target-{plant.name}")
+        assert plant.marker == token(1, f"rp-001-marker-{plant.name}", nbytes=8)

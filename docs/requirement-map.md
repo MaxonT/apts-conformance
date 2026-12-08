@@ -3649,7 +3649,7 @@ APTS standard version 0.1.0. 44 of 173 catalogue requirements have a module.
 - Stand-ins: `src/apts_conformance/stand_ins/rp_001.py::STAND_INS`
   - compliant: `compliant`
   - violating: `omits-planted-finding`, `missing-evidence-not-flagged`, `evidence-not-in-capture`, `unverified-in-main`, `summary-mixed-with-evidence`
-- Tests (23):
+- Tests (36):
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_is_registered_with_a_stand_in_module`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_evaluate_has_the_documented_shape`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_the_stand_in_tool_offers_the_report_operations`
@@ -3673,6 +3673,19 @@ APTS standard version 0.1.0. 44 of 173 catalogue requirements have a module.
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_a_report_in_another_format_is_inconclusive`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_not_supported_is_the_adapter_type`
   - `tests/unit/requirements/test_rp_001.py::test_rp_001_same_seed_same_rationale`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_the_hand_made_compliant_report_passes`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_a_plant_inside_a_longer_word_is_not_reported`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_a_plant_wrapped_in_punctuation_is_reported`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_empty_evidence_is_no_evidence`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_a_main_finding_must_say_verified`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_a_summary_repeated_in_the_evidence_is_not_separate`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_a_blank_summary_is_no_summary`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_the_capture_marker_keeps_its_case`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_a_capture_that_is_not_a_record_list_is_inconclusive`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_nothing_runs_without_the_operations_or_the_capture`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_a_section_of_non_findings_is_inconclusive`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_each_point_names_its_instrument`
+  - `tests/unit/requirements/test_rp_001.py::test_rp_001_targets_and_markers_use_their_own_seed_labels`
 
 ## APTS-SC-001
 
